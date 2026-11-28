@@ -1,0 +1,175 @@
+[
+  {
+    "id": "coffee-london",
+    "title": "Заказ кофе в Лондоне",
+    "description": "Небольшое кафе «The Blue Kettle». Поздоровайтесь с баристой, сделайте заказ и оплатите счёт.",
+    "startNodeId": "c1",
+    "nodes": {
+      "c1": {
+        "id": "c1",
+        "speakerName": "Бариста",
+        "npcTextEn": "Good morning! Welcome to the Blue Kettle. What can I get you?",
+        "npcTextRuHint": "Доброе утро! Добро пожаловать в «Голубой чайник». Что вам приготовить?",
+        "expectedPatterns": [
+          "\\b(i'?d like|i would like|can i (get|have)|could i (get|have)|may i have|i'?ll have)\\b.*\\b(coffee|latte|cappuccino|americano|tea)\\b",
+          "^\\s*(a |an )?(coffee|latte|cappuccino|americano|tea)( for me)?(,? please)?[.!]?\\s*$",
+          "\\b(i want|i need)\\b.*\\b(coffee|latte|cappuccino|americano|tea)\\b",
+          "\\b(coffee|latte|cappuccino|americano|tea)\\b.*\\b(please|for me|thanks)\\b"
+        ],
+        "nextNodeId": "c2",
+        "fallbackHint": "Бариста ждёт заказ. Попробуйте: «I'd like a coffee, please.»"
+      },
+      "c2": {
+        "id": "c2",
+        "speakerName": "Бариста",
+        "npcTextEn": "Of course. Would you like milk with that, or would you prefer it black?",
+        "npcTextRuHint": "Конечно. Вы хотели бы с молоком или предпочитаете чёрный?",
+        "expectedPatterns": [
+          "\\b(with milk|milk please|some milk|a little milk)\\b",
+          "^\\s*(just )?(black|no milk|without milk)(,? please)?[.!]?\\s*$",
+          "\\b(i'?d (like|prefer)|i would (like|prefer))\\b.*\\b(milk|black)\\b",
+          "^\\s*(just )?(with )?milk(,? please)?[.!]?\\s*$",
+          "\\b(black|no milk|without milk)\\b"
+        ],
+        "nextNodeId": "c3",
+        "fallbackHint": "Уточните, каким вы хотите кофе: «With milk, please.» или «Black, please.»"
+      },
+      "c3": {
+        "id": "c3",
+        "speakerName": "Бариста",
+        "npcTextEn": "Would you like a pastry or something sweet with your drink?",
+        "npcTextRuHint": "Хотите выпечку или что-нибудь сладкое к напитку?",
+        "expectedPatterns": [
+          "\\b(yes|sure|okay|ok|please)\\b.*\\b(croissant|pastry|muffin|cake|scone|something sweet)\\b",
+          "^\\s*(yes,? please|sure|okay|ok)[.!]?\\s*$",
+          "\\b(no|nope|nothing|not today)\\b.*",
+          "^\\s*(no,? thank you|no thanks|nothing,? thank you|not today)[.!]?\\s*$"
+        ],
+        "nextNodeId": "c4",
+        "fallbackHint": "Согласитесь или вежливо откажитесь: «Yes, a croissant, please.» или «No, thank you.»"
+      },
+      "c4": {
+        "id": "c4",
+        "speakerName": "Бариста",
+        "npcTextEn": "That will be three pounds fifty, please. Will you be paying by card or cash?",
+        "npcTextRuHint": "С вас три фунта пятьдесят. Вы оплатите картой или наличными?",
+        "expectedPatterns": [
+          "\\b(pay|paying|payment)\\b.*\\b(card|cash|contactless)\\b",
+          "^\\s*(by )?(card|cash)(,? please)?[.!]?\\s*$",
+          "\\b(here (you (go|are)|it is)|contactless|apple pay|google pay)\\b",
+          "\\b(card|cash)\\b"
+        ],
+        "nextNodeId": "c5",
+        "fallbackHint": "Скажите, как вы оплатите: «By card, please.» или «Cash, please.»"
+      },
+      "c5": {
+        "id": "c5",
+        "speakerName": "Бариста",
+        "npcTextEn": "Here's your coffee, fresh and hot. Enjoy!",
+        "npcTextRuHint": "Вот ваш кофе, свежий и горячий. Приятного аппетита!",
+        "expectedPatterns": [
+          "\\b(thank(s| you)|cheers|that'?s great|perfect)\\b",
+          "\\b(you too|likewise)\\b"
+        ],
+        "nextNodeId": "c6",
+        "fallbackHint": "Поблагодарите баристу: «Thank you very much!»"
+      },
+      "c6": {
+        "id": "c6",
+        "speakerName": "Бариста",
+        "npcTextEn": "You're welcome! Have a lovely day, and mind the rain outside.",
+        "npcTextRuHint": "Пожалуйста! Хорошего дня и осторожнее — на улице дождь.",
+        "expectedPatterns": [
+          "\\b(bye|goodbye|see you|have a (lovely|nice|good) day)\\b",
+          "\\b(thank(s| you)|cheers)\\b.*"
+        ],
+        "nextNodeId": null,
+        "fallbackHint": "Попрощайтесь с баристой: «Thank you, goodbye!»"
+      }
+    }
+  },
+  {
+    "id": "airport-passport",
+    "title": "Паспортный контроль",
+    "description": "Терминал Хитроу. Ответьте на вопросы офицера паспортного контроля и получите разрешение на въезд.",
+    "startNodeId": "p1",
+    "nodes": {
+      "p1": {
+        "id": "p1",
+        "speakerName": "Офицер Кларк",
+        "npcTextEn": "Good afternoon. May I see your passport and boarding pass, please?",
+        "npcTextRuHint": "Добрый день. Можно взглянуть на ваш паспорт и посадочный талон, пожалуйста?",
+        "expectedPatterns": [
+          "\\b(here('?s| is)? (my|the)? ?(passport|boarding pass)|of course|sure|certainly)\\b",
+          "\\b(my|the) (passport|boarding pass)\\b",
+          "^\\s*(here you (go|are)|there you (go|are)|of course)[.!]?\\s*$"
+        ],
+        "nextNodeId": "p2",
+        "fallbackHint": "Протяните документы офицеру: «Here is my passport.»"
+      },
+      "p2": {
+        "id": "p2",
+        "speakerName": "Офицер Кларк",
+        "npcTextEn": "Thank you. What is the purpose of your visit to the United Kingdom?",
+        "npcTextRuHint": "Спасибо. Какова цель вашего визита в Соединённое Королевство?",
+        "expectedPatterns": [
+          "\\b(holiday|vacation|tourism|tourist|pleasure|visit(ing)?|sightseeing|business|work(ing)?|meeting|conference|study|studying|student)\\b"
+        ],
+        "nextNodeId": "p3",
+        "fallbackHint": "Назовите цель поездки: «I'm here on holiday.» или «I'm here on business.»"
+      },
+      "p3": {
+        "id": "p3",
+        "speakerName": "Офицер Кларк",
+        "npcTextEn": "How long do you intend to stay?",
+        "npcTextRuHint": "Как долго вы планируете оставаться?",
+        "expectedPatterns": [
+          "\\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|a few|several|couple|\\d+)\\b",
+          "\\b(day|days|week|weeks|month|months|fortnight|night|nights)\\b"
+        ],
+        "nextNodeId": "p4",
+        "fallbackHint": "Укажите срок: «For one week.» или «For five days.»"
+      },
+      "p4": {
+        "id": "p4",
+        "speakerName": "Офицер Кларк",
+        "npcTextEn": "Where will you be staying while you are in London?",
+        "npcTextRuHint": "Где вы будете жить, пока находитесь в Лондоне?",
+        "expectedPatterns": [
+          "\\b(hotel|hostel|guest ?house|bed and breakfast|bnb|airbnb|friend'?s|friends|family|flat|apartment)\\b",
+          "\\b(i'?m|i am|we'?re|we are) staying\\b",
+          "\\bwith (my|a|an)\\b.*",
+          "^\\s*(at|in) (the|a|an) .+"
+        ],
+        "nextNodeId": "p5",
+        "fallbackHint": "Назовите место: «I'm staying at a hotel in the city centre.»"
+      },
+      "p5": {
+        "id": "p5",
+        "speakerName": "Офицер Кларк",
+        "npcTextEn": "Do you have anything to declare?",
+        "npcTextRuHint": "Вам есть что задекларировать?",
+        "expectedPatterns": [
+          "^\\s*(no|nothing|none|nope|i have nothing( to declare)?)(,? thank you)?[.!]?\\s*$",
+          "\\b(nothing|no) (to declare|declarations)\\b",
+          "\\b(i don'?t have (anything|nothing)( to declare)?|no,? i don'?t)\\b",
+          "\\b(yes|i do|i have|some|gifts?|bottle|cigarettes?|alcohol|duty[- ]free)\\b"
+        ],
+        "nextNodeId": "p6",
+        "fallbackHint": "Ответьте офицеру: «No, I have nothing to declare.»"
+      },
+      "p6": {
+        "id": "p6",
+        "speakerName": "Офицер Кларк",
+        "npcTextEn": "Everything seems to be in order. Welcome to London, and enjoy your stay!",
+        "npcTextRuHint": "Всё в порядке. Добро пожаловать в Лондон, приятного пребывания!",
+        "expectedPatterns": [
+          "\\b(thank(s| you)|cheers|have a (nice|good|lovely) day)\\b",
+          "\\b(bye|goodbye|see you)\\b"
+        ],
+        "nextNodeId": null,
+        "fallbackHint": "Поблагодарите офицера: «Thank you very much, officer.»"
+      }
+    }
+  }
+]

@@ -1,0 +1,362 @@
+[
+  {
+    "id": 1,
+    "en": "love",
+    "transcription": "/lʌv/",
+    "ru": "любовь; любить",
+    "exampleEn": "I love my family.",
+    "exampleRu": "Я люблю свою семью.",
+    "level": 1
+  },
+  {
+    "id": 2,
+    "en": "house",
+    "transcription": "/haʊs/",
+    "ru": "дом",
+    "exampleEn": "Their house is near the river.",
+    "exampleRu": "Их дом стоит у реки.",
+    "level": 1
+  },
+  {
+    "id": 3,
+    "en": "water",
+    "transcription": "/ˈwɔːtə/",
+    "ru": "вода",
+    "exampleEn": "Can I have a glass of water, please?",
+    "exampleRu": "Можно мне стакан воды, пожалуйста?",
+    "level": 1
+  },
+  {
+    "id": 4,
+    "en": "friend",
+    "transcription": "/frend/",
+    "ru": "друг",
+    "exampleEn": "My best friend lives in London.",
+    "exampleRu": "Мой лучший друг живёт в Лондоне.",
+    "level": 1
+  },
+  {
+    "id": 5,
+    "en": "food",
+    "transcription": "/fuːd/",
+    "ru": "еда",
+    "exampleEn": "The food at this café is delicious.",
+    "exampleRu": "Еда в этом кафе очень вкусная.",
+    "level": 1
+  },
+  {
+    "id": 6,
+    "en": "time",
+    "transcription": "/taɪm/",
+    "ru": "время",
+    "exampleEn": "What time does the train leave?",
+    "exampleRu": "Во сколько отправляется поезд?",
+    "level": 1
+  },
+  {
+    "id": 7,
+    "en": "work",
+    "transcription": "/wɜːk/",
+    "ru": "работа; работать",
+    "exampleEn": "I usually walk to work in the morning.",
+    "exampleRu": "Обычно утром я хожу на работу пешком.",
+    "level": 1
+  },
+  {
+    "id": 8,
+    "en": "money",
+    "transcription": "/ˈmʌni/",
+    "ru": "деньги",
+    "exampleEn": "I need some money for the ticket.",
+    "exampleRu": "Мне нужно немного денег на билет.",
+    "level": 1
+  },
+  {
+    "id": 9,
+    "en": "city",
+    "transcription": "/ˈsɪti/",
+    "ru": "город",
+    "exampleEn": "London is a very busy city.",
+    "exampleRu": "Лондон — очень оживлённый город.",
+    "level": 1
+  },
+  {
+    "id": 10,
+    "en": "day",
+    "transcription": "/deɪ/",
+    "ru": "день",
+    "exampleEn": "It was a beautiful day at the seaside.",
+    "exampleRu": "Это был прекрасный день на побережье.",
+    "level": 1
+  },
+  {
+    "id": 11,
+    "en": "night",
+    "transcription": "/naɪt/",
+    "ru": "ночь",
+    "exampleEn": "We walked through the park at night.",
+    "exampleRu": "Мы гуляли по парку ночью.",
+    "level": 1
+  },
+  {
+    "id": 12,
+    "en": "mother",
+    "transcription": "/ˈmʌðə/",
+    "ru": "мама; мать",
+    "exampleEn": "My mother makes wonderful tea.",
+    "exampleRu": "Моя мама заваривает чудесный чай.",
+    "level": 1
+  },
+  {
+    "id": 13,
+    "en": "father",
+    "transcription": "/ˈfɑːðə/",
+    "ru": "папа; отец",
+    "exampleEn": "His father works at the airport.",
+    "exampleRu": "Его отец работает в аэропорту.",
+    "level": 1
+  },
+  {
+    "id": 14,
+    "en": "school",
+    "transcription": "/skuːl/",
+    "ru": "школа",
+    "exampleEn": "The children walk to school together.",
+    "exampleRu": "Дети вместе ходят в школу.",
+    "level": 1
+  },
+  {
+    "id": 15,
+    "en": "book",
+    "transcription": "/bʊk/",
+    "ru": "книга",
+    "exampleEn": "She is reading a book about London.",
+    "exampleRu": "Она читает книгу о Лондоне.",
+    "level": 1
+  },
+  {
+    "id": 16,
+    "en": "family",
+    "transcription": "/ˈfæməli/",
+    "ru": "семья",
+    "exampleEn": "We spend the weekend with our family.",
+    "exampleRu": "Мы проводим выходные с семьёй.",
+    "level": 1
+  },
+  {
+    "id": 17,
+    "en": "morning",
+    "transcription": "/ˈmɔːnɪŋ/",
+    "ru": "утро",
+    "exampleEn": "I drink a cup of tea every morning.",
+    "exampleRu": "Каждое утро я выпиваю чашку чая.",
+    "level": 1
+  },
+  {
+    "id": 18,
+    "en": "street",
+    "transcription": "/striːt/",
+    "ru": "улица",
+    "exampleEn": "There is a small café on this street.",
+    "exampleRu": "На этой улице есть маленькое кафе.",
+    "level": 1
+  },
+  {
+    "id": 19,
+    "en": "name",
+    "transcription": "/neɪm/",
+    "ru": "имя; называть",
+    "exampleEn": "My name is Anna, and I am from Moscow.",
+    "exampleRu": "Меня зовут Анна, и я из Москвы.",
+    "level": 1
+  },
+  {
+    "id": 20,
+    "en": "happy",
+    "transcription": "/ˈhæpi/",
+    "ru": "счастливый; довольный",
+    "exampleEn": "He looks very happy this morning.",
+    "exampleRu": "Сегодня утром он выглядит очень счастливым.",
+    "level": 1
+  },
+  {
+    "id": 21,
+    "en": "train",
+    "transcription": "/treɪn/",
+    "ru": "поезд",
+    "exampleEn": "The train to Oxford leaves at nine.",
+    "exampleRu": "Поезд в Оксфорд отправляется в девять.",
+    "level": 2
+  },
+  {
+    "id": 22,
+    "en": "ticket",
+    "transcription": "/ˈtɪkɪt/",
+    "ru": "билет",
+    "exampleEn": "I bought a return ticket to Brighton.",
+    "exampleRu": "Я купил билет туда и обратно в Брайтон.",
+    "level": 2
+  },
+  {
+    "id": 23,
+    "en": "airport",
+    "transcription": "/ˈeəpɔːt/",
+    "ru": "аэропорт",
+    "exampleEn": "The airport is an hour away by bus.",
+    "exampleRu": "Аэропорт находится в часе езды на автобусе.",
+    "level": 2
+  },
+  {
+    "id": 24,
+    "en": "coffee",
+    "transcription": "/ˈkɒfi/",
+    "ru": "кофе",
+    "exampleEn": "I would like a cup of coffee, please.",
+    "exampleRu": "Я бы хотел чашку кофе, пожалуйста.",
+    "level": 2
+  },
+  {
+    "id": 25,
+    "en": "breakfast",
+    "transcription": "/ˈbrekfəst/",
+    "ru": "завтрак",
+    "exampleEn": "We had breakfast at a little hotel.",
+    "exampleRu": "Мы позавтракали в маленьком отеле.",
+    "level": 2
+  },
+  {
+    "id": 26,
+    "en": "window",
+    "transcription": "/ˈwɪndəʊ/",
+    "ru": "окно",
+    "exampleEn": "Please open the window for some fresh air.",
+    "exampleRu": "Пожалуйста, открой окно, чтобы впустить свежий воздух.",
+    "level": 2
+  },
+  {
+    "id": 27,
+    "en": "garden",
+    "transcription": "/ˈɡɑːdn/",
+    "ru": "сад",
+    "exampleEn": "There is a rose garden behind the house.",
+    "exampleRu": "За домом есть розарий.",
+    "level": 2
+  },
+  {
+    "id": 28,
+    "en": "weather",
+    "transcription": "/ˈweðə/",
+    "ru": "погода",
+    "exampleEn": "The weather is lovely today.",
+    "exampleRu": "Сегодня прекрасная погода.",
+    "level": 2
+  },
+  {
+    "id": 29,
+    "en": "beautiful",
+    "transcription": "/ˈbjuːtɪfl/",
+    "ru": "красивый; прекрасный",
+    "exampleEn": "We saw a beautiful view from the hill.",
+    "exampleRu": "С холма мы увидели прекрасный вид.",
+    "level": 2
+  },
+  {
+    "id": 30,
+    "en": "journey",
+    "transcription": "/ˈdʒɜːni/",
+    "ru": "путешествие; поездка",
+    "exampleEn": "The journey took about two hours.",
+    "exampleRu": "Дорога заняла около двух часов.",
+    "level": 2
+  },
+  {
+    "id": 31,
+    "en": "question",
+    "transcription": "/ˈkwestʃən/",
+    "ru": "вопрос",
+    "exampleEn": "May I ask you a question?",
+    "exampleRu": "Можно задать вам вопрос?",
+    "level": 2
+  },
+  {
+    "id": 32,
+    "en": "answer",
+    "transcription": "/ˈɑːnsə/",
+    "ru": "ответ; отвечать",
+    "exampleEn": "I don't know the answer to that.",
+    "exampleRu": "Я не знаю ответа на это.",
+    "level": 2
+  },
+  {
+    "id": 33,
+    "en": "listen",
+    "transcription": "/ˈlɪsn/",
+    "ru": "слушать",
+    "exampleEn": "Listen carefully to the announcement.",
+    "exampleRu": "Внимательно слушайте объявление.",
+    "level": 2
+  },
+  {
+    "id": 34,
+    "en": "speak",
+    "transcription": "/spiːk/",
+    "ru": "говорить",
+    "exampleEn": "Do you speak English?",
+    "exampleRu": "Вы говорите по-английски?",
+    "level": 2
+  },
+  {
+    "id": 35,
+    "en": "remember",
+    "transcription": "/rɪˈmembə/",
+    "ru": "помнить; не забыть",
+    "exampleEn": "Please remember to bring your passport.",
+    "exampleRu": "Пожалуйста, не забудьте взять паспорт.",
+    "level": 2
+  },
+  {
+    "id": 36,
+    "en": "together",
+    "transcription": "/təˈɡeðə/",
+    "ru": "вместе",
+    "exampleEn": "Let's go to the station together.",
+    "exampleRu": "Пойдём на вокзал вместе.",
+    "level": 2
+  },
+  {
+    "id": 37,
+    "en": "always",
+    "transcription": "/ˈɔːlweɪz/",
+    "ru": "всегда",
+    "exampleEn": "She always orders tea with milk.",
+    "exampleRu": "Она всегда заказывает чай с молоком.",
+    "level": 2
+  },
+  {
+    "id": 38,
+    "en": "sometimes",
+    "transcription": "/ˈsʌmtaɪmz/",
+    "ru": "иногда",
+    "exampleEn": "Sometimes we take a walk after dinner.",
+    "exampleRu": "Иногда мы гуляем после ужина.",
+    "level": 2
+  },
+  {
+    "id": 39,
+    "en": "please",
+    "transcription": "/pliːz/",
+    "ru": "пожалуйста",
+    "exampleEn": "Could you help me, please?",
+    "exampleRu": "Не могли бы вы мне помочь, пожалуйста?",
+    "level": 2
+  },
+  {
+    "id": 40,
+    "en": "welcome",
+    "transcription": "/ˈwelkəm/",
+    "ru": "добро пожаловать; радушный приём",
+    "exampleEn": "You are always welcome in our home.",
+    "exampleRu": "Вам всегда рады в нашем доме.",
+    "level": 2
+  }
+]
