@@ -186,7 +186,6 @@ export default function App() {
             key={`gallery-${selectedLevel}`}
             level={selectedLevel}
             words={levelWords}
-            allWords={WORDS}
             progress={progress}
             onAnswer={handleAnswer}
             onGoHome={handleGoHome}

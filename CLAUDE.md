@@ -46,7 +46,7 @@ src/
   screens/
     Dashboard.tsx          уровни, сводка прогресса, запуск 4 режимов
     Flashcards.tsx
-    ShootingGallery.tsx    Retina canvas, мягкие мишени-пилюли, частицы
+    ShootingGallery.tsx    Retina canvas, печатный тир: мишень, турель, комбо
     SentenceBuilder.tsx
     Dialogues.tsx
 index.html                 без Google Fonts; favicon и meta в новой палитре
@@ -69,7 +69,7 @@ vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 - **TypeScript:** strict, `noUnusedLocals`, `noUnusedParameters`. Не добавлять `any`; импорты типов через `import type`.
 - **Vite:** сохранять `base: "./"` для корректных относительных asset-путей; Tailwind подключается через плагин `@tailwindcss/vite`.
 - **UI-состояния:** навигация только через `ScreenId`; модалки — через `components/Modal.tsx` (portal в `document.body`).
-- **Тир (Canvas):** рисовать в CSS-пикселях, но масштабировать буфер по `window.devicePixelRatio` (ограничение до 3) и делать `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` каждый кадр. Никакого `imageSmoothingEnabled = false`, пиксельных спрайтов и `image-rendering: pixelated`. Мишени — белые скруглённые пилюли с номером 1–5, текст — Inter. Хитбокс — вся строка полосы. Клавиши `1`–`5` обязательны.
+- **Тир (Canvas):** печатный тир, не multiple-choice. Мишень с русским словом едет по одной из трёх горизонтальных рельс слева направо 10–12 секунд; на ней — полоска оставшегося времени. Ввод — AUTO-focused консоль под ареной: `Enter` стреляет, `Tab` открывает следующую букву и сбрасывает комбо. Совпадение с `en` — без учёта регистра, с поддержкой синонимов через `/ , ; |`; одна опечатка на слово (Levenshtein = 1) не снимает жизнь. Промах или уход мишени снимает жизнь, обнуляет комбо и показывает правильный ответ. Комбо ×2, ×3… умножает очки (+100 за каждый уровень серии). Рисовать в CSS-пикселях, масштабировать буфер по `window.devicePixelRatio` (до 3) и делать `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` каждый кадр. Никакого `imageSmoothingEnabled = false`, пиксельных спрайтов и `image-rendering: pixelated`. Есть луч из турели, ripple, частицы, всплывающие очки и лёгкий shake.
 - **Анимации:** только сдержанные (fade/slide/scale) через keyframes в `index.css`; уважать `prefers-reduced-motion`.
 
 ## Данные и прогресс
@@ -77,7 +77,8 @@ vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 - `words.json`: ровно 40 слов, по 20 на уровень; уникальные `id` и `en`; британская IPA-транскрипция; естественные примеры `exampleEn` / `exampleRu`.
 - `dialogues.json`: каждый узел должен иметь валидные `expectedPatterns` (regex, проверка `new RegExp(pattern, "i")`), `fallbackHint`; `startNodeId` и все непустые `nextNodeId` обязаны существовать. Завершение — `nextNodeId: null`.
 - Прогресс: `localStorage` ключ `bridge-to-english:progress:v1`, карта `Record<number, WordProgress>`.
-- Правильный выстрел: `mastery +20` (clamp 0–100), `correctCount +1`; ошибка: `wrongCount +1`. Освоенное слово — `mastery >= 80`.
+- Правильный ответ: `mastery +20` (clamp 0–100), `correctCount +1`; промах, уход мишени или ошибка: `wrongCount +1`. Освоенное слово — `mastery >= 80`. Опечатка в тире (Levenshtein = 1, один раз на слово) прогресс не меняет.
+- Синонимы английского ответа в `words.json` задаются в `en` через `/`, `,` или `;`; тир принимает любой вариант.
 - SRS-lite в `selectWordsForStudy` отдаёт приоритет словам с низким mastery и высоким wrongCount; не инвертировать сортировку.
 - Экспорт/импорт — JSON с envelope `bridge-to-english-save`, поддержка plain-map для импорта.
 - Логику `storageService.ts` и содержимое JSON трогать только по прямой просьбе.
@@ -94,7 +95,7 @@ vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 1. `npm run build` проходит без ошибок.
 2. Обзор: шапка (название, pill освоения, mute, экспорт/импорт), две карточки уровней со словами 1–20 / 21–40, прогресс и четыре кнопки запуска.
 3. Карточки: автоозвучка нового слова, `Space` — аудио, `←`/`→` — листание, IPA/перевод/пример.
-4. Тир: 5 движущихся пилюль, клавиши `1`–`5`, клик по строке, жизни, частицы, чёткий текст на Retina, итоговая модалка и сохранение прогресса.
+4. Тир: мишень едет по рельсу 10–12 секунд, автофокус ввода, `Enter` — выстрел лучом, `Tab` — подсказка, опечатка прощается один раз, комбо, жизни, частицы, чёткий текст на Retina, итоговая модалка и сохранение прогресса. `autocomplete`, `autocorrect` и `spellcheck` на поле ввода выключены.
 5. Конструктор: верная сборка, 2 лишних слова, розовый баннер с правильным порядком, автоозвучка успеха.
 6. Диалоги: смена сценария, успешная свободная реплика, fallback при ошибке, перевод по тумблеру, restart.
 7. Экспорт/импорт сохранения; адаптивность до мобильной ширины; отсутствие горизонтального скролла.

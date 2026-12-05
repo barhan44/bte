@@ -40,7 +40,7 @@ const MODES: ModeInfo[] = [
   {
     id: "gallery",
     label: "Тир",
-    hint: "Быстрый подбор",
+    hint: "Печать на скорость",
     icon: Target,
   },
   {
