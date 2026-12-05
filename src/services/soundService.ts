@@ -2,12 +2,51 @@ type AudioContextConstructor = new (
   contextOptions?: AudioContextOptions,
 ) => AudioContext;
 
+const MUTED_STORAGE_KEY = "bridge-to-english:audio:v1";
+
 let audioContext: AudioContext | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
 let speechTimer: number | null = null;
+let muted = readMutedSetting();
+
+function readMutedSetting(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(MUTED_STORAGE_KEY) === "muted";
+  } catch {
+    return false;
+  }
+}
+
+export function isMuted(): boolean {
+  return muted;
+}
+
+/**
+ * Mute or unmute every synthesized sound and any spoken sentence. The choice
+ * is remembered across visits so the interface stays predictable.
+ */
+export function setMuted(value: boolean): void {
+  muted = value;
+  try {
+    window.localStorage.setItem(
+      MUTED_STORAGE_KEY,
+      value ? "muted" : "unmuted",
+    );
+  } catch {
+    // Private browsing can reject storage writes; mute still works this session.
+  }
+
+  if (value) {
+    stopSpeaking();
+    if (audioContext?.state === "running") {
+      void audioContext.suspend();
+    }
+  }
+}
 
 function getContext(): AudioContext | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === "undefined" || muted) return null;
   try {
     if (!audioContext) {
       const ContextClass =
@@ -29,160 +68,167 @@ function getContext(): AudioContext | null {
   }
 }
 
+interface ToneOptions {
+  frequency: number;
+  endFrequency?: number;
+  duration: number;
+  type?: OscillatorType;
+  volume?: number;
+  delay?: number;
+  attack?: number;
+}
+
+/** A single soft oscillator with a quick exponential decay. */
 function tone(
   context: AudioContext,
-  options: {
-    frequency: number;
-    endFrequency?: number;
-    duration: number;
-    type?: OscillatorType;
-    volume?: number;
-    delay?: number;
-  },
-): void {
-  const {
+  {
     frequency,
     endFrequency = frequency,
     duration,
-    type = "square",
-    volume = 0.06,
+    type = "sine",
+    volume = 0.04,
     delay = 0,
-  } = options;
+    attack = 0.008,
+  }: ToneOptions,
+): void {
   const start = context.currentTime + delay;
   const oscillator = context.createOscillator();
   const gain = context.createGain();
+
   oscillator.type = type;
   oscillator.frequency.setValueAtTime(frequency, start);
-  oscillator.frequency.exponentialRampToValueAtTime(
-    Math.max(20, endFrequency),
-    start + duration,
-  );
-  gain.gain.setValueAtTime(volume, start);
-  gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-  oscillator.connect(gain).connect(context.destination);
-  oscillator.start(start);
-  oscillator.stop(start + duration + 0.02);
-}
-
-function noise(
-  context: AudioContext,
-  options: {
-    duration: number;
-    volume?: number;
-    lowpass?: number;
-    highpass?: number;
-    delay?: number;
-  },
-): void {
-  const {
-    duration,
-    volume = 0.08,
-    lowpass = 5000,
-    highpass = 200,
-    delay = 0,
-  } = options;
-  const start = context.currentTime + delay;
-  const frameCount = Math.max(1, Math.floor(context.sampleRate * duration));
-  const buffer = context.createBuffer(1, frameCount, context.sampleRate);
-  const channel = buffer.getChannelData(0);
-  for (let index = 0; index < frameCount; index += 1) {
-    channel[index] = Math.random() * 2 - 1;
+  if (endFrequency !== frequency) {
+    oscillator.frequency.exponentialRampToValueAtTime(
+      Math.max(20, endFrequency),
+      start + duration,
+    );
   }
 
-  const source = context.createBufferSource();
-  source.buffer = buffer;
-  const low = context.createBiquadFilter();
-  low.type = "lowpass";
-  low.frequency.value = lowpass;
-  const high = context.createBiquadFilter();
-  high.type = "highpass";
-  high.frequency.value = highpass;
-  const gain = context.createGain();
-  gain.gain.setValueAtTime(volume, start);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(
+    volume,
+    start + Math.min(attack, duration * 0.3),
+  );
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
 
-  source.connect(high).connect(low).connect(gain).connect(context.destination);
-  source.start(start);
-  source.stop(start + duration);
+  oscillator.connect(gain).connect(context.destination);
+  oscillator.start(start);
+  oscillator.stop(start + duration + 0.04);
 }
 
-/** A short, bright laser "pew" for every trigger pull. */
+/** A rounded marimba-like note: sine fundamental plus quiet harmonics. */
+function marimba(
+  context: AudioContext,
+  frequency: number,
+  delay: number,
+  volume: number,
+  duration = 0.4,
+): void {
+  tone(context, {
+    frequency,
+    delay,
+    duration,
+    volume,
+    type: "sine",
+    attack: 0.004,
+  });
+  tone(context, {
+    frequency: frequency * 2,
+    delay,
+    duration: duration * 0.55,
+    volume: volume * 0.16,
+    type: "sine",
+    attack: 0.003,
+  });
+  tone(context, {
+    frequency: frequency * 3,
+    delay,
+    duration: duration * 0.3,
+    volume: volume * 0.05,
+    type: "sine",
+    attack: 0.002,
+  });
+}
+
+/** A quiet tactile tick for a pointer press. */
 export function playShoot(): void {
   const context = getContext();
   if (!context) return;
-  noise(context, { duration: 0.045, volume: 0.045, highpass: 1400 });
   tone(context, {
-    frequency: 880,
-    endFrequency: 130,
-    duration: 0.075,
-    type: "square",
-    volume: 0.045,
+    frequency: 720,
+    endFrequency: 640,
+    duration: 0.055,
+    volume: 0.02,
+    type: "sine",
   });
 }
 
-/** A crunchy 8-bit explosion for a correct hit. */
+/** Two gentle marimba notes for a correct hit. */
 export function playHit(): void {
   const context = getContext();
   if (!context) return;
-  noise(context, { duration: 0.24, volume: 0.14, lowpass: 1600 });
-  noise(context, { duration: 0.14, volume: 0.08, lowpass: 800, delay: 0.04 });
+  marimba(context, 783.99, 0, 0.055, 0.3);
+  marimba(context, 1046.5, 0.075, 0.045, 0.42);
   tone(context, {
-    frequency: 150,
-    endFrequency: 42,
-    duration: 0.25,
-    type: "triangle",
-    volume: 0.11,
-  });
-  tone(context, {
-    frequency: 1046,
-    endFrequency: 523,
-    duration: 0.09,
-    type: "square",
-    volume: 0.035,
+    frequency: 196,
+    duration: 0.18,
+    volume: 0.02,
+    type: "sine",
+    attack: 0.006,
   });
 }
 
-/** A low descending bleep for a miss. */
+/** A soft, low thud for a miss. Never a harsh buzz. */
 export function playMiss(): void {
   const context = getContext();
   if (!context) return;
   tone(context, {
-    frequency: 220,
-    endFrequency: 82,
-    duration: 0.32,
-    type: "sawtooth",
-    volume: 0.06,
+    frequency: 165,
+    endFrequency: 92,
+    duration: 0.22,
+    volume: 0.055,
+    type: "sine",
+    attack: 0.006,
   });
   tone(context, {
-    frequency: 130,
-    endFrequency: 65,
-    duration: 0.28,
-    type: "square",
-    volume: 0.035,
-    delay: 0.08,
+    frequency: 82,
+    duration: 0.26,
+    volume: 0.03,
+    type: "sine",
+    delay: 0.02,
+    attack: 0.01,
   });
 }
 
-/** A tiny fanfare for a completed round. */
+/** A warm major chord to close a session. */
 export function playWin(): void {
   const context = getContext();
   if (!context) return;
-  const notes = [523.25, 659.25, 783.99, 1046.5];
-  notes.forEach((frequency, index) => {
+  const chord = [261.63, 329.63, 392.0, 523.25];
+  chord.forEach((frequency, index) => {
     tone(context, {
       frequency,
-      duration: index === notes.length - 1 ? 0.32 : 0.12,
-      type: "square",
-      volume: 0.055,
-      delay: index * 0.11,
+      duration: 1.5 + index * 0.12,
+      volume: 0.028,
+      type: "sine",
+      delay: index * 0.07,
+      attack: 0.02,
     });
   });
   tone(context, {
-    frequency: 1567.98,
-    duration: 0.3,
-    type: "triangle",
-    volume: 0.035,
-    delay: 0.39,
+    frequency: 130.81,
+    duration: 1.7,
+    volume: 0.022,
+    type: "sine",
+    attack: 0.02,
+  });
+  tone(context, {
+    frequency: 1046.5,
+    duration: 0.9,
+    volume: 0.014,
+    type: "sine",
+    delay: 0.38,
+    attack: 0.01,
   });
 }
 
@@ -191,11 +237,12 @@ export function playClick(): void {
   const context = getContext();
   if (!context) return;
   tone(context, {
-    frequency: 1050,
-    endFrequency: 760,
-    duration: 0.035,
-    type: "square",
-    volume: 0.025,
+    frequency: 640,
+    endFrequency: 580,
+    duration: 0.055,
+    volume: 0.02,
+    type: "sine",
+    attack: 0.004,
   });
 }
 
@@ -215,6 +262,7 @@ if (typeof window !== "undefined" && "speechSynthesis" in window) {
  */
 export function speakText(text: string): void {
   if (
+    muted ||
     typeof window === "undefined" ||
     !("speechSynthesis" in window) ||
     !text.trim()

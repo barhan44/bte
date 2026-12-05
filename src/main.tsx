@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
-import "98.css";
-import "./styles.css";
+import "@fontsource-variable/inter";
+import "./index.css";
 import App from "./App";
 
 const container = document.getElementById("root");

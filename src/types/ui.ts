@@ -3,9 +3,14 @@ export type ScreenId =
   | "flashcards"
   | "gallery"
   | "builder"
-  | "dialogues";
+  | "dialogues"
+  | "grammar";
 
-export type LaunchMode = Exclude<ScreenId, "dashboard">;
+export type LaunchMode =
+  | "flashcards"
+  | "gallery"
+  | "builder"
+  | "dialogues";
 
 export interface StatusNotice {
   kind: "success" | "error" | "info";
