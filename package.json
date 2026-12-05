@@ -1,9 +1,9 @@
 {
-  "name": "bridge-to-english",
+  "name": "myenglishisbed",
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "description": "Calm English practice app with two 2000-item courses: essential words and idioms, phrasal verbs, collocations and slang; flashcards, typing arcade, sentence building, dialogues and grammar.",
+  "description": "MyEnglishIsBed — ironic English trainer with 4,000 words and expressions, grammar, dialogues and a speed-typing arcade.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

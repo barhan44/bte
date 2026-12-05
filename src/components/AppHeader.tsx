@@ -63,14 +63,14 @@ export function AppHeader({
         <button
           type="button"
           onClick={() => onNavigate("dashboard")}
-          aria-label="Bridge to English — на главный экран"
+          aria-label="MyEnglishIsBed — на главный экран"
           className="flex min-w-0 items-center gap-2.5 rounded-xl py-1 pr-2 transition hover:opacity-80"
         >
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-600 text-white shadow-sm">
             <Languages className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
           </span>
           <span className="hidden text-[15px] font-semibold tracking-tight text-slate-900 sm:block">
-            Bridge to English
+            MyEnglishIsBed
           </span>
         </button>
 

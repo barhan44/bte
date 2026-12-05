@@ -330,13 +330,12 @@ export default function App() {
             </span>
             <div>
               <h3 className="text-lg font-semibold tracking-tight text-slate-900">
-                Bridge to English
+                MyEnglishIsBed
               </h3>
               <p className="mt-1 text-sm leading-relaxed text-slate-500">
-                Два курса по 2 000 единиц: базовые слова и живые идиомы,
-                фразовые глаголы, устойчивые сочетания и сленг. Карточки, тир
-                на скорость, конструктор фраз, ролевые диалоги и грамматика
-                в одном интерфейсе.
+                Ироничное название из классического «my English is bed» —
+                и 4 000 единиц серьёзной практики: слова, идиомы, фразовые
+                глаголы, сленг, грамматика, тир на скорость и ролевые диалоги.
               </p>
             </div>
           </div>
@@ -371,7 +370,7 @@ export default function App() {
       ) : null}
 
       <noscript>
-        Для запуска Bridge to English включите JavaScript.
+        Для запуска MyEnglishIsBed включите JavaScript.
       </noscript>
     </div>
   );

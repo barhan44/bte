@@ -1,10 +1,15 @@
 import type { CourseId, WordItem, WordProgress } from "../types/domain";
 
 const STORAGE_KEYS: Record<CourseId, string> = {
+  words: "myenglishisbed:progress:v1",
+  expressions: "myenglishisbed:expressions-progress:v1",
+};
+const LEGACY_STORAGE_KEYS: Record<CourseId, string> = {
   words: "bridge-to-english:progress:v1",
   expressions: "bridge-to-english:expressions-progress:v1",
 };
-const SAVE_FORMAT = "bridge-to-english-save";
+const SAVE_FORMAT = "myenglishisbed-save";
+const LEGACY_SAVE_FORMAT = "bridge-to-english-save";
 const SAVE_VERSION = 2;
 
 export interface ProgressSaveFile {
@@ -88,11 +93,23 @@ export function emptyBundle(): ProgressBundle {
 export function loadProgress(course: CourseId = "words"): ProgressMap {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEYS[course]);
+    const storageKey = STORAGE_KEYS[course];
+    const currentRaw = window.localStorage.getItem(storageKey);
+    const raw =
+      currentRaw ??
+      window.localStorage.getItem(LEGACY_STORAGE_KEYS[course]);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!isObject(parsed)) return {};
-    return sanitizeProgressMap(parsed);
+    const progress = sanitizeProgressMap(parsed);
+    if (currentRaw === null) {
+      try {
+        window.localStorage.setItem(storageKey, JSON.stringify(progress));
+      } catch {
+        // Migration is best-effort; the legacy data still loads next time.
+      }
+    }
+    return progress;
   } catch {
     return {};
   }
@@ -189,7 +206,7 @@ export function downloadProgress(bundle: ProgressBundle): void {
   const date = new Date().toISOString().slice(0, 10);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `bridge-to-english-save-${date}.json`;
+  anchor.download = `myenglishisbed-save-${date}.json`;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
@@ -210,8 +227,11 @@ export function parseSaveFile(raw: string): ProgressBundle {
 
   // Accept both the full backup envelope and a plain word progress map.
   if ("format" in parsed) {
-    if (parsed.format !== SAVE_FORMAT) {
-      throw new Error("Это не файл сохранения Bridge to English.");
+    if (
+      parsed.format !== SAVE_FORMAT &&
+      parsed.format !== LEGACY_SAVE_FORMAT
+    ) {
+      throw new Error("Это не файл сохранения MyEnglishIsBed.");
     }
     if (typeof parsed.version !== "number" || parsed.version > SAVE_VERSION) {
       throw new Error("Версия сохранения не поддерживается.");

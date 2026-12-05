@@ -213,12 +213,16 @@ export function Dashboard({
       <header>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
           <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          Курс английского
+          Ироничный тренажёр английского
         </span>
         <h1 className="mt-4 max-w-2xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-          Продолжайте учиться в своём темпе
+          MyEnglishIsBed
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-500">
+          Превращаем «my English is bed» в уверенный английский — по одной
+          карточке и одной мишени за раз.
+        </p>
+        <p className="mt-1 max-w-2xl text-sm text-slate-400">
           {activeCourse === "words"
             ? "2 000 самых нужных английских слов, 100 коротких уровней и 10 этапов — от первых фраз до уверенного запаса."
             : "2 000 живых идиом, фразовых глаголов, устойчивых сочетаний и повседневного сленга — 100 уровней и 10 этапов."}

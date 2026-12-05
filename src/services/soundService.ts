@@ -2,7 +2,8 @@ type AudioContextConstructor = new (
   contextOptions?: AudioContextOptions,
 ) => AudioContext;
 
-const MUTED_STORAGE_KEY = "bridge-to-english:audio:v1";
+const MUTED_STORAGE_KEY = "myenglishisbed:audio:v1";
+const LEGACY_MUTED_STORAGE_KEY = "bridge-to-english:audio:v1";
 
 let audioContext: AudioContext | null = null;
 let cachedVoices: SpeechSynthesisVoice[] = [];
@@ -12,7 +13,20 @@ let muted = readMutedSetting();
 function readMutedSetting(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return window.localStorage.getItem(MUTED_STORAGE_KEY) === "muted";
+    const current = window.localStorage.getItem(MUTED_STORAGE_KEY);
+    if (current !== null) return current === "muted";
+
+    const legacy = window.localStorage.getItem(
+      LEGACY_MUTED_STORAGE_KEY,
+    );
+    if (legacy === null) return false;
+
+    try {
+      window.localStorage.setItem(MUTED_STORAGE_KEY, legacy);
+    } catch {
+      // Migration is best-effort; the legacy value still applies.
+    }
+    return legacy === "muted";
   } catch {
     return false;
   }
