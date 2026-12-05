@@ -6,7 +6,13 @@ import {
   type ChangeEvent,
 } from "react";
 import { Languages } from "lucide-react";
-import { DIALOGUES, WORDS, wordsForLevel } from "./data";
+import {
+  DIALOGUES,
+  LEVELS,
+  STAGES,
+  WORDS,
+  wordsForLevel,
+} from "./data";
 import {
   downloadProgress,
   importProgressFile,
@@ -33,8 +39,16 @@ import { SentenceBuilder } from "./screens/SentenceBuilder";
 import { Dialogues } from "./screens/Dialogues";
 
 const ABOUT_FACTS: Array<{ label: string; value: string }> = [
-  { label: "Словарь", value: `${WORDS.length} слов · 2 уровня` },
+  {
+    label: "Словарь",
+    value: `${WORDS.length.toLocaleString("ru-RU")} слов`,
+  },
+  {
+    label: "Уровни",
+    value: `${LEVELS.length} · ${STAGES.length} этапов`,
+  },
   { label: "Диалоги", value: `${DIALOGUES.length} сценария` },
+  { label: "Поиск", value: "на русском и английском" },
   { label: "Произношение", value: "британский английский" },
   { label: "Прогресс", value: "локально в браузере" },
 ];
@@ -241,8 +255,9 @@ export default function App() {
                 Bridge to English
               </h3>
               <p className="mt-1 text-sm leading-relaxed text-slate-500">
-                Спокойный тренажёр английского языка: карточки, быстрый подбор
-                слов, конструктор фраз и ролевые диалоги в одном интерфейсе.
+                2 000 самых нужных английских слов, 100 уровней и 10 этапов:
+                карточки, тир на скорость, конструктор фраз и ролевые диалоги
+                в одном интерфейсе.
               </p>
             </div>
           </div>
@@ -264,9 +279,9 @@ export default function App() {
           </dl>
 
           <p className="mt-5 rounded-xl bg-indigo-50/60 p-4 text-sm leading-relaxed text-slate-600">
-            Совет: начните с карточек, проверьте память в тире и закрепите
-            результат в диалогах. Английские слова и фразы озвучиваются
-            британским голосом.
+            Совет: выберите этап, затем уровень. Начните с карточек,
+            проверьте память в тире и закрепите результат в диалогах. Поиск
+            находит слово сразу на русском или английском.
           </p>
         </Modal>
       ) : null}

@@ -2,7 +2,7 @@
 
 ## Проект
 
-**Bridge to English** — современный тренажёр английского языка в спокойной EdTech-эстетике (Duolingo / Notion / Linear). Vite + React + TypeScript + Tailwind CSS v4, без бэкенда и роутера.
+**Bridge to English** — современный тренажёр английского языка в спокойной EdTech-эстетике (Duolingo / Notion / Linear). Словарь — 2 000 базовых английских слов: 100 уровней по 20 слов и 10 этапов по 200. Vite + React + TypeScript + Tailwind CSS v4, без бэкенда и роутера.
 
 Дизайн опирается на Cognitive Load Theory и Multimedia Learning: один фокус на экране, минимум отвлекающих элементов, крупная типографика, мягкая семантическая обратная связь, озвучка рядом с учебным материалом.
 
@@ -29,9 +29,9 @@ src/
   types/domain.ts          WordItem, WordProgress, DialogueNode, DialogueScenario
   types/ui.ts              ScreenId, LaunchMode, StatusNotice
   data/
-    words.json             40 слов, 2 уровня по 20
+    words.json             2000 слов, 100 уровней по 20 (10 этапов по 200)
     dialogues.json         2 сценария по 6 узлов
-    index.ts               типизированные экспорты, LEVELS, wordsForLevel()
+    index.ts               WORDS, STAGES, LEVELS, wordsForLevel(), wordsForStage()
   services/
     soundService.ts        мягкие Web Audio chimes, mute, speechSynthesis (en-GB)
     storageService.ts      localStorage, SRS-lite, JSON export/import
@@ -44,7 +44,7 @@ src/
     ProgressBar.tsx        доступный скруглённый прогресс-бар
     Toast.tsx              глобальные уведомления
   screens/
-    Dashboard.tsx          уровни, сводка прогресса, запуск 4 режимов
+    Dashboard.tsx          10 этапов, 100 уровней, поиск слова, запуск 4 режимов
     Flashcards.tsx
     ShootingGallery.tsx    Retina canvas, печатный тир: мишень, турель, комбо
     SentenceBuilder.tsx
@@ -60,6 +60,7 @@ vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 - **Палитра:** фон `slate-50`, карточки `bg-white` + `border-slate-200/80` + `shadow-sm`, основной акцент `indigo-600`, успех `emerald-500`, мягкая ошибка `rose-500` (никогда не чистый красный).
 - **Форма:** карточки `rounded-2xl` / `rounded-3xl`, кнопки `rounded-xl` или pill; щедрые отступы; hover/active состояния с `active:scale-95`.
 - **Фокус обучения:** Flashcards и SentenceBuilder — `max-w-2xl mx-auto`; ShootingGallery — `max-w-4xl`; Dialogues — `max-w-5xl`. Не добавлять боковые панели и лишние HUD в активные режимы.
+- **Обзор и 100 уровней:** не выводить все 100 уровней сразу. Сверху — поиск по `en`/`ru`, затем 10 этапов с прогрессом и только 10 карточек текущего этапа. Выбранный уровень показывает одну панель с четырьмя режимами; не возвращать четыре кнопки в каждую карточку.
 - **Типографика:** целевое английское слово — `text-3xl`/`text-4xl`+ `font-bold tracking-tight text-slate-900`; IPA — `font-mono text-slate-500`; русский перевод — `text-lg text-slate-600`.
 - **Иконки:** только `lucide-react`, без emoji, иконочных шрифтов и самодельных пиксельных SVG.
 - **Доступность:** видимые focus-состояния indigo, `aria-label` на иконочных кнопках, `role="progressbar"` с ARIA-значениями, `prefers-reduced-motion` в `index.css`.
@@ -74,7 +75,7 @@ vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 
 ## Данные и прогресс
 
-- `words.json`: ровно 40 слов, по 20 на уровень; уникальные `id` и `en`; британская IPA-транскрипция; естественные примеры `exampleEn` / `exampleRu`.
+- `words.json`: ровно 2000 слов, `id` 1–2000, 100 уровней по 20 слов, 10 этапов по 200. Все `en` уникальны и в нижнем регистре; у каждого слова британская IPA-транскрипция в слэшах, 1–2 русских значения через запятую и естественные `exampleEn` / `exampleRu`. Обязательная проверка: длина 2000, zero duplicate `en`, непустые поля, каждый уровень 1–100 содержит ровно 20 слов.
 - `dialogues.json`: каждый узел должен иметь валидные `expectedPatterns` (regex, проверка `new RegExp(pattern, "i")`), `fallbackHint`; `startNodeId` и все непустые `nextNodeId` обязаны существовать. Завершение — `nextNodeId: null`.
 - Прогресс: `localStorage` ключ `bridge-to-english:progress:v1`, карта `Record<number, WordProgress>`.
 - Правильный ответ: `mastery +20` (clamp 0–100), `correctCount +1`; промах, уход мишени или ошибка: `wrongCount +1`. Освоенное слово — `mastery >= 80`. Опечатка в тире (Levenshtein = 1, один раз на слово) прогресс не меняет.
@@ -93,7 +94,7 @@ vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 ## Проверка перед завершением
 
 1. `npm run build` проходит без ошибок.
-2. Обзор: шапка (название, pill освоения, mute, экспорт/импорт), две карточки уровней со словами 1–20 / 21–40, прогресс и четыре кнопки запуска.
+2. Обзор: шапка (название, pill освоения, mute, экспорт/импорт), поиск по английскому/русскому с переходом к уровню, 10 этапов с прогрессом, 10 карточек текущего этапа, выбранный уровень и четыре кнопки запуска. Поиск должен находить слово на обоих языках и прокручивать к его этапу/уровню.
 3. Карточки: автоозвучка нового слова, `Space` — аудио, `←`/`→` — листание, IPA/перевод/пример.
 4. Тир: мишень едет по рельсу 10–12 секунд, автофокус ввода, `Enter` — выстрел лучом, `Tab` — подсказка, опечатка прощается один раз, комбо, жизни, частицы, чёткий текст на Retina, итоговая модалка и сохранение прогресса. `autocomplete`, `autocorrect` и `spellcheck` на поле ввода выключены.
 5. Конструктор: верная сборка, 2 лишних слова, розовый баннер с правильным порядком, автоозвучка успеха.
@@ -102,4 +103,4 @@ vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 
 ## Статус
 
-Современный EdTech-редизайн реализован. Точка продолжения — по запросу пользователя; крупные изменения сначала согласовывать.
+Современный EdTech-редизайн и словарь на 2 000 слов реализованы. Точка продолжения — по запросу пользователя; крупные изменения сначала согласовывать.
