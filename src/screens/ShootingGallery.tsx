@@ -5,6 +5,17 @@ import {
   useState,
   type MouseEvent,
 } from "react";
+import {
+  ArrowLeft,
+  Check,
+  Heart,
+  Keyboard,
+  MousePointer2,
+  RotateCcw,
+  Target,
+  Trophy,
+  X,
+} from "lucide-react";
 import type { WordItem } from "../types/domain";
 import { levelInfo } from "../data";
 import {
@@ -17,23 +28,9 @@ import {
   playShoot,
   playWin,
 } from "../services/soundService";
-import {
-  GALLERY_HEIGHT,
-  GALLERY_WIDTH,
-  LANE_HEIGHT,
-  LANE_TOP,
-  TARGET_COUNT,
-  TARGET_HEIGHT,
-  TARGET_PALETTES,
-  TARGET_WIDTH,
-  createTargetSvg,
-  galleryBackgroundSvg,
-  svgToDataUri,
-} from "../services/galleryArt";
-import { PixelIcon } from "../components/PixelIcons";
+import { Modal } from "../components/Modal";
+import { PageHeader } from "../components/PageHeader";
 import { ProgressBar } from "../components/ProgressBar";
-import { RetroModal } from "../components/RetroModal";
-import { ScreenHeading } from "../components/ScreenHeading";
 
 interface ShootingGalleryProps {
   level: number;
@@ -91,7 +88,38 @@ interface Particle {
   color: string;
 }
 
+interface WrongLaneFlash {
+  lane: number;
+  until: number;
+}
+
+interface ArenaSize {
+  width: number;
+  height: number;
+  dpr: number;
+}
+
+interface TargetLayout {
+  width: number;
+  height: number;
+  fontSize: number;
+}
+
 type GamePhase = "playing" | "resolving" | "finished";
+
+const TARGET_COUNT = 5;
+const ROUND_SIZE = 10;
+const LANE_PADDING_Y = 14;
+const UI_FONT =
+  '"Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif';
+const PARTICLE_COLORS = [
+  "#10b981",
+  "#34d399",
+  "#6ee7b7",
+  "#818cf8",
+  "#c7d2fe",
+  "#fbbf24",
+];
 
 const INITIAL_STATS: RoundStats = {
   lives: 3,
@@ -118,7 +146,7 @@ function buildQuestions(
   const chosen = selectWordsForStudy(
     levelWords,
     progress,
-    Math.min(10, levelWords.length),
+    Math.min(ROUND_SIZE, levelWords.length),
   );
   return chosen.map((word) => {
     const distractors = shuffle(
@@ -139,23 +167,194 @@ function buildQuestions(
   });
 }
 
-function makeTargetPositions(): TargetPosition[] {
-  const maxX = GALLERY_WIDTH - TARGET_WIDTH - 16;
-  const spacing = maxX / TARGET_COUNT;
-  return Array.from({ length: TARGET_COUNT }, (_, index) => {
-    const defaultX = 16 + spacing * index;
+function makeTargetPositions(width: number): TargetPosition[] {
+  const spacing = width / TARGET_COUNT;
+  return Array.from({ length: TARGET_COUNT }, (_, index) => ({
+    x: spacing * (index + 0.5) + (Math.random() - 0.5) * spacing * 0.3,
+    direction: Math.random() > 0.5 ? 1 : -1,
+    speed: Math.max(30, width * (0.075 + Math.random() * 0.05)),
+  }));
+}
+
+function getLaneMetrics(height: number): {
+  top: number;
+  laneHeight: number;
+  pillHeight: number;
+} {
+  const laneHeight = Math.max(
+    48,
+    (height - LANE_PADDING_Y * 2) / TARGET_COUNT,
+  );
+  return {
+    top: LANE_PADDING_Y,
+    laneHeight,
+    pillHeight: Math.min(52, laneHeight - 10),
+  };
+}
+
+function measureTargetLayouts(
+  context: CanvasRenderingContext2D,
+  width: number,
+  metrics: ReturnType<typeof getLaneMetrics>,
+  targets: GalleryTarget[],
+): TargetLayout[] {
+  const fontSize = Math.min(
+    19,
+    Math.max(13, Math.round(metrics.pillHeight * 0.35)),
+  );
+  context.font = `600 ${fontSize}px ${UI_FONT}`;
+  return targets.map((target) => {
+    const textWidth = context.measureText(target.text).width;
     return {
-      x: Math.min(
-        maxX,
-        Math.max(
-          16,
-          defaultX + (Math.random() - 0.5) * spacing * 0.7,
-        ),
+      width: Math.min(
+        width - 32,
+        Math.max(140, Math.ceil(textWidth) + 60),
       ),
-      direction: Math.random() > 0.5 ? 1 : -1,
-      speed: 38 + Math.random() * 44,
+      height: metrics.pillHeight,
+      fontSize,
     };
   });
+}
+
+function roundedRectPath(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+): void {
+  const r = Math.min(radius, width / 2, height / 2);
+  context.beginPath();
+  context.moveTo(x + r, y);
+  context.arcTo(x + width, y, x + width, y + height, r);
+  context.arcTo(x + width, y + height, x, y + height, r);
+  context.arcTo(x, y + height, x, y, r);
+  context.arcTo(x, y, x + width, y, r);
+  context.closePath();
+}
+
+function drawArena(
+  context: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+): ReturnType<typeof getLaneMetrics> {
+  const gradient = context.createLinearGradient(0, 0, width, height);
+  gradient.addColorStop(0, "#eef2ff");
+  gradient.addColorStop(0.55, "#f8fafc");
+  gradient.addColorStop(1, "#e0e7ff");
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, width, height);
+
+  context.fillStyle = "rgba(99, 102, 241, 0.06)";
+  context.beginPath();
+  context.arc(
+    width * 0.1,
+    height * 0.08,
+    Math.min(180, width * 0.28),
+    0,
+    Math.PI * 2,
+  );
+  context.fill();
+
+  context.fillStyle = "rgba(16, 185, 129, 0.05)";
+  context.beginPath();
+  context.arc(
+    width * 0.92,
+    height * 0.92,
+    Math.min(200, width * 0.3),
+    0,
+    Math.PI * 2,
+  );
+  context.fill();
+
+  const metrics = getLaneMetrics(height);
+  context.strokeStyle = "rgba(148, 163, 184, 0.22)";
+  context.lineWidth = 1;
+  context.setLineDash([4, 7]);
+  for (let lane = 1; lane < TARGET_COUNT; lane += 1) {
+    const y = metrics.top + metrics.laneHeight * lane;
+    context.beginPath();
+    context.moveTo(18, y);
+    context.lineTo(width - 18, y);
+    context.stroke();
+  }
+  context.setLineDash([]);
+
+  return metrics;
+}
+
+function drawTarget(
+  context: CanvasRenderingContext2D,
+  target: GalleryTarget,
+  layout: TargetLayout,
+  x: number,
+  y: number,
+  lane: number,
+  now: number,
+  revealCorrect: boolean,
+  wrongFlash: WrongLaneFlash | null,
+): void {
+  const radius = layout.height / 2;
+
+  context.save();
+  context.shadowColor = "rgba(15, 23, 42, 0.10)";
+  context.shadowBlur = 14;
+  context.shadowOffsetY = 5;
+  context.fillStyle = "#ffffff";
+  roundedRectPath(context, x, y, layout.width, layout.height, radius);
+  context.fill();
+  context.restore();
+
+  context.lineWidth = 1;
+  context.strokeStyle = "#e2e8f0";
+  roundedRectPath(context, x, y, layout.width, layout.height, radius);
+  context.stroke();
+
+  const centerY = y + layout.height / 2;
+  const badgeX = x + 24;
+
+  context.beginPath();
+  context.arc(badgeX, centerY, 11, 0, Math.PI * 2);
+  context.fillStyle = "#eef2ff";
+  context.fill();
+
+  context.fillStyle = "#4f46e5";
+  context.font = `600 11px ${UI_FONT}`;
+  context.textAlign = "center";
+  context.textBaseline = "middle";
+  context.fillText(String(lane + 1), badgeX, centerY + 0.5);
+
+  context.fillStyle = "#0f172a";
+  context.font = `600 ${layout.fontSize}px ${UI_FONT}`;
+  context.textAlign = "left";
+  context.fillText(target.text, x + 44, centerY + 0.5);
+
+  if (revealCorrect && target.correct) {
+    context.save();
+    context.strokeStyle = "#10b981";
+    context.lineWidth = 2.5;
+    context.shadowColor = "rgba(16, 185, 129, 0.35)";
+    context.shadowBlur = 12;
+    roundedRectPath(context, x, y, layout.width, layout.height, radius);
+    context.stroke();
+    context.restore();
+  }
+
+  if (
+    wrongFlash &&
+    wrongFlash.lane === lane &&
+    now < wrongFlash.until
+  ) {
+    context.fillStyle = "rgba(244, 63, 94, 0.09)";
+    roundedRectPath(context, x, y, layout.width, layout.height, radius);
+    context.fill();
+
+    context.strokeStyle = "#f43f5e";
+    context.lineWidth = 2;
+    roundedRectPath(context, x, y, layout.width, layout.height, radius);
+    context.stroke();
+  }
 }
 
 export function ShootingGallery({
@@ -170,19 +369,23 @@ export function ShootingGallery({
   const info = levelInfo(level);
 
   return (
-    <div className="screen gallery-screen">
-      <ScreenHeading
-        kicker="Аркада · тренировка"
+    <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
+      <PageHeader
+        icon={Target}
+        kicker={`Аркада · уровень ${level} · ${info.title}`}
         title="Тир"
-        description={`Уровень ${level}: «${info.title}». Найдите английский перевод русского слова на движущихся мишенях.`}
-        icon="gallery"
-        onHome={onGoHome}
+        description="Найдите английский перевод русского слова на движущихся карточках."
+        onBack={onGoHome}
       >
-        <span className="heading-badge">
-          <PixelIcon name="heart" size={12} />
-          3 жизни · 10 слов
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200/80 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700">
+          <Heart className="h-3.5 w-3.5" aria-hidden="true" />3 жизни
         </span>
-      </ScreenHeading>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700">
+          <Target className="h-3.5 w-3.5" aria-hidden="true" />
+          10 слов
+        </span>
+      </PageHeader>
+
       <GalleryRound
         key={roundNumber}
         levelWords={words}
@@ -226,12 +429,11 @@ function GalleryRound({
   const questionIndexRef = useRef(0);
   const phaseRef = useRef<GamePhase>("playing");
   const statsRef = useRef<RoundStats>(INITIAL_STATS);
-  const positionsRef = useRef<TargetPosition[]>(makeTargetPositions());
-  const targetImagesRef = useRef<Map<string, HTMLImageElement>>(new Map());
-  const backgroundImageRef = useRef<HTMLImageElement | null>(null);
+  const sizeRef = useRef<ArenaSize>({ width: 960, height: 420, dpr: 1 });
+  const positionsRef = useRef<TargetPosition[]>(makeTargetPositions(960));
   const particlesRef = useRef<Particle[]>([]);
   const explodedLaneRef = useRef<number | null>(null);
-  const wrongLaneRef = useRef<{ lane: number; until: number } | null>(null);
+  const wrongLaneRef = useRef<WrongLaneFlash | null>(null);
   const revealCorrectRef = useRef(false);
   const advanceTimerRef = useRef<number | null>(null);
   const animationFrameRef = useRef<number | null>(null);
@@ -239,55 +441,27 @@ function GalleryRound({
 
   const currentQuestion = questions[questionIndex] ?? questions[0];
 
-  useEffect(() => {
-    const imageCache = targetImagesRef.current;
-    questionsRef.current.forEach((question, index) => {
-      question.targets.forEach((target, lane) => {
-        const svg = createTargetSvg(
-          target.text,
-          lane + 1,
-          TARGET_PALETTES[lane] ?? TARGET_PALETTES[0]!,
-        );
-        const image = new Image();
-        image.src = svgToDataUri(svg);
-        imageCache.set(`${index}-${lane}`, image);
-      });
-    });
-
-    const background = new Image();
-    background.src = svgToDataUri(galleryBackgroundSvg());
-    backgroundImageRef.current = background;
-
-    return () => {
-      imageCache.clear();
-      backgroundImageRef.current = null;
-    };
-  }, []);
-
   const resetPositions = useCallback(() => {
-    positionsRef.current = makeTargetPositions();
+    positionsRef.current = makeTargetPositions(sizeRef.current.width);
     explodedLaneRef.current = null;
     revealCorrectRef.current = false;
     wrongLaneRef.current = null;
     particlesRef.current = [];
   }, []);
 
-  const finishRound = useCallback(
-    (encounteredCount: number) => {
-      if (phaseRef.current === "finished") return;
-      phaseRef.current = "finished";
-      const finalStats = statsRef.current;
-      setResult({
-        stats: finalStats,
-        encountered: questionsRef.current
-          .slice(0, encounteredCount)
-          .map((question) => question.word),
-        totalQuestions: questionsRef.current.length,
-      });
-      if (finalStats.lives > 0) playWin();
-    },
-    [],
-  );
+  const finishRound = useCallback((encounteredCount: number) => {
+    if (phaseRef.current === "finished") return;
+    phaseRef.current = "finished";
+    const finalStats = statsRef.current;
+    setResult({
+      stats: finalStats,
+      encountered: questionsRef.current
+        .slice(0, encounteredCount)
+        .map((question) => question.word),
+      totalQuestions: questionsRef.current.length,
+    });
+    if (finalStats.lives > 0) playWin();
+  }, []);
 
   const advanceRound = useCallback(
     (answeredQuestionIndex: number) => {
@@ -315,21 +489,23 @@ function GalleryRound({
   );
 
   const spawnExplosion = useCallback((centerX: number, centerY: number) => {
-    const palette = ["#ffff7f", "#ffd75a", "#ff8a6a", "#f7efc7", "#ff6a3a"];
     const particles: Particle[] = [];
-    for (let index = 0; index < 30; index += 1) {
+    for (let index = 0; index < 28; index += 1) {
       const angle = Math.random() * Math.PI * 2;
-      const speed = 60 + Math.random() * 260;
-      const life = 0.45 + Math.random() * 0.6;
+      const speed = 70 + Math.random() * 230;
+      const life = 0.45 + Math.random() * 0.45;
       particles.push({
-        x: centerX + (Math.random() - 0.5) * 24,
-        y: centerY + (Math.random() - 0.5) * 16,
+        x: centerX + (Math.random() - 0.5) * 20,
+        y: centerY + (Math.random() - 0.5) * 12,
         vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - 50,
+        vy: Math.sin(angle) * speed - 40,
         life,
         maxLife: life,
-        size: Math.random() > 0.55 ? 4 : 2,
-        color: palette[Math.floor(Math.random() * palette.length)] ?? "#ffff7f",
+        size: 2 + Math.random() * 2.6,
+        color:
+          PARTICLE_COLORS[
+            Math.floor(Math.random() * PARTICLE_COLORS.length)
+          ] ?? "#10b981",
       });
     }
     particlesRef.current = particles;
@@ -348,6 +524,7 @@ function GalleryRound({
       const lanePosition =
         safeLane === null ? null : positionsRef.current[safeLane];
       const correctTarget = question.targets.find((entry) => entry.correct);
+      const metrics = getLaneMetrics(sizeRef.current.height);
 
       phaseRef.current = "resolving";
       playShoot();
@@ -358,7 +535,10 @@ function GalleryRound({
         hits: statsRef.current.hits + (isCorrect ? 1 : 0),
         misses: statsRef.current.misses + (isCorrect ? 0 : 1),
         score: statsRef.current.score + (isCorrect ? 100 : 0),
-        lives: Math.max(0, statsRef.current.lives - (isCorrect ? 0 : 1)),
+        lives: Math.max(
+          0,
+          statsRef.current.lives - (isCorrect ? 0 : 1),
+        ),
       };
       statsRef.current = nextStats;
       setStats(nextStats);
@@ -368,11 +548,10 @@ function GalleryRound({
       if (isCorrect && safeLane !== null && lanePosition) {
         playHit();
         explodedLaneRef.current = safeLane;
-        const targetY =
-          LANE_TOP + safeLane * LANE_HEIGHT + TARGET_HEIGHT / 2;
         spawnExplosion(
-          lanePosition.x + TARGET_WIDTH / 2,
-          targetY,
+          lanePosition.x,
+          metrics.top + safeLane * metrics.laneHeight +
+            metrics.laneHeight / 2,
         );
         setFeedback({
           kind: "hit",
@@ -403,45 +582,67 @@ function GalleryRound({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const context = canvas.getContext("2d");
-    if (!context) return;
-    context.imageSmoothingEnabled = false;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const width = Math.max(280, Math.round(rect.width));
+      const height = Math.max(300, Math.round(rect.height));
+      const pixelWidth = Math.round(width * dpr);
+      const pixelHeight = Math.round(height * dpr);
+
+      if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
+        const previousWidth = sizeRef.current.width;
+        canvas.width = pixelWidth;
+        canvas.height = pixelHeight;
+        if (previousWidth > 0 && previousWidth !== width) {
+          const ratio = width / previousWidth;
+          positionsRef.current.forEach((position) => {
+            position.x *= ratio;
+          });
+        }
+        sizeRef.current = { width, height, dpr };
+      }
+    };
+
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    window.addEventListener("resize", resize);
 
     const draw = (now: number) => {
+      const context = canvas.getContext("2d");
+      if (!context) return;
+
       const deltaSeconds = Math.min(
         0.05,
         Math.max(0.001, (now - (lastFrameRef.current || now)) / 1000),
       );
       lastFrameRef.current = now;
 
-      context.imageSmoothingEnabled = false;
-      context.clearRect(0, 0, GALLERY_WIDTH, GALLERY_HEIGHT);
+      const { width, height, dpr } = sizeRef.current;
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
+      context.clearRect(0, 0, width, height);
 
-      const background = backgroundImageRef.current;
-      if (background?.complete && background.naturalWidth > 0) {
-        context.drawImage(
-          background,
-          0,
-          0,
-          GALLERY_WIDTH,
-          GALLERY_HEIGHT,
-        );
-      } else {
-        context.fillStyle = "#0f3540";
-        context.fillRect(0, 0, GALLERY_WIDTH, GALLERY_HEIGHT);
-        context.fillStyle = "#123f4b";
-        for (let y = 0; y < GALLERY_HEIGHT; y += 32) {
-          context.fillRect(0, y, GALLERY_WIDTH, 16);
-        }
-      }
-
+      const metrics = drawArena(context, width, height);
       const question = questionsRef.current[questionIndexRef.current];
+
       if (question) {
-        const positions = positionsRef.current;
-        positions.forEach((position) => {
+        const layouts = measureTargetLayouts(
+          context,
+          width,
+          metrics,
+          question.targets,
+        );
+
+        positionsRef.current.forEach((position, lane) => {
+          const layout = layouts[lane];
+          if (!layout) return;
           position.x += position.direction * position.speed * deltaSeconds;
-          const minX = 14;
-          const maxX = GALLERY_WIDTH - TARGET_WIDTH - 14;
+
+          const half = layout.width / 2;
+          const minX = Math.min(width / 2, half + 14);
+          const maxX = Math.max(width / 2, width - half - 14);
           if (position.x <= minX) {
             position.x = minX;
             position.direction = 1;
@@ -453,72 +654,25 @@ function GalleryRound({
 
         question.targets.forEach((target, lane) => {
           if (explodedLaneRef.current === lane) return;
-          const position = positions[lane];
-          if (!position) return;
-          const bob = Math.round(Math.sin(now / 540 + lane * 1.7) * 2);
-          const y = LANE_TOP + lane * LANE_HEIGHT + bob;
-          const x = Math.round(position.x);
+          const layout = layouts[lane];
+          const position = positionsRef.current[lane];
+          if (!layout || !position) return;
 
-          context.globalAlpha = 0.24;
-          context.fillStyle = "#02090b";
-          context.fillRect(x + 7, y + 9, TARGET_WIDTH, TARGET_HEIGHT);
-          context.globalAlpha = 1;
-
-          const image = targetImagesRef.current.get(
-            `${questionIndexRef.current}-${lane}`,
+          const y =
+            metrics.top +
+            lane * metrics.laneHeight +
+            (metrics.laneHeight - layout.height) / 2;
+          drawTarget(
+            context,
+            target,
+            layout,
+            position.x - layout.width / 2,
+            y,
+            lane,
+            now,
+            revealCorrectRef.current,
+            wrongLaneRef.current,
           );
-          if (image?.complete && image.naturalWidth > 0) {
-            context.drawImage(image, x, y, TARGET_WIDTH, TARGET_HEIGHT);
-          } else {
-            context.fillStyle = "#07161a";
-            context.fillRect(x, y, TARGET_WIDTH, TARGET_HEIGHT);
-            context.fillStyle =
-              TARGET_PALETTES[lane]?.accent ?? "#b23a3a";
-            context.fillRect(
-              x + 3,
-              y + 3,
-              TARGET_WIDTH - 6,
-              TARGET_HEIGHT - 6,
-            );
-            context.fillStyle = "#fff3d2";
-            context.fillRect(
-              x + 22,
-              y + 26,
-              TARGET_WIDTH - 44,
-              26,
-            );
-            context.fillStyle = "#17130a";
-            context.font = "bold 15px monospace";
-            context.textAlign = "center";
-            context.fillText(
-              target.text.toUpperCase(),
-              x + TARGET_WIDTH / 2,
-              y + 44,
-            );
-          }
-
-          if (revealCorrectRef.current && target.correct) {
-            context.strokeStyle = "#7cff8a";
-            context.lineWidth = 4;
-            context.strokeRect(
-              x - 4,
-              y - 4,
-              TARGET_WIDTH + 8,
-              TARGET_HEIGHT + 8,
-            );
-          }
-
-          const wrongFlash = wrongLaneRef.current;
-          if (
-            wrongFlash &&
-            wrongFlash.lane === lane &&
-            now < wrongFlash.until
-          ) {
-            context.fillStyle = "rgba(230, 20, 20, 0.34)";
-            context.fillRect(x, y, TARGET_WIDTH, TARGET_HEIGHT);
-            context.fillStyle = "#ff4040";
-            context.fillRect(x + TARGET_WIDTH / 2 - 3, y + 6, 6, 26);
-          }
         });
       }
 
@@ -527,34 +681,36 @@ function GalleryRound({
         particlesRef.current = particles.filter((particle) => {
           particle.life -= deltaSeconds;
           if (particle.life <= 0) return false;
-          particle.vy += 280 * deltaSeconds;
+          particle.vy += 260 * deltaSeconds;
           particle.x += particle.vx * deltaSeconds;
           particle.y += particle.vy * deltaSeconds;
-          context.globalAlpha = Math.max(0, particle.life / particle.maxLife);
-          context.fillStyle = particle.color;
-          context.fillRect(
-            Math.round(particle.x),
-            Math.round(particle.y),
-            particle.size,
-            particle.size,
+          context.globalAlpha = Math.max(
+            0,
+            particle.life / particle.maxLife,
           );
+          context.fillStyle = particle.color;
+          context.beginPath();
+          context.arc(
+            particle.x,
+            particle.y,
+            particle.size,
+            0,
+            Math.PI * 2,
+          );
+          context.fill();
           return true;
         });
         context.globalAlpha = 1;
       }
 
-      // A thin CRT-like vignette keeps the targets visually focused.
-      context.fillStyle = "rgba(0, 0, 0, 0.16)";
-      context.fillRect(0, 0, GALLERY_WIDTH, 3);
-      context.fillRect(0, GALLERY_HEIGHT - 3, GALLERY_WIDTH, 3);
-      context.fillRect(0, 0, 3, GALLERY_HEIGHT);
-      context.fillRect(GALLERY_WIDTH - 3, 0, 3, GALLERY_HEIGHT);
-
       animationFrameRef.current = requestAnimationFrame(draw);
     };
 
     animationFrameRef.current = requestAnimationFrame(draw);
+
     return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", resize);
       if (animationFrameRef.current !== null) {
         cancelAnimationFrame(animationFrameRef.current);
       }
@@ -563,7 +719,13 @@ function GalleryRound({
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) {
+      if (
+        event.repeat ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        document.querySelector('[aria-modal="true"]')
+      ) {
         return;
       }
       const numeric = Number(event.key);
@@ -594,39 +756,53 @@ function GalleryRound({
     if (phaseRef.current !== "playing") return;
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const bounds = canvas.getBoundingClientRect();
-    const scaleX = GALLERY_WIDTH / bounds.width;
-    const scaleY = GALLERY_HEIGHT / bounds.height;
-    const x = (event.clientX - bounds.left) * scaleX;
-    const y = (event.clientY - bounds.top) * scaleY;
+    const rect = canvas.getBoundingClientRect();
+    const y = event.clientY - rect.top;
+    const metrics = getLaneMetrics(rect.height);
 
-    if (y < LANE_TOP || y > LANE_TOP + TARGET_COUNT * LANE_HEIGHT) {
+    if (
+      y < metrics.top ||
+      y > metrics.top + TARGET_COUNT * metrics.laneHeight
+    ) {
       handleShot(null);
       return;
     }
 
     const lane = Math.min(
       TARGET_COUNT - 1,
-      Math.max(0, Math.floor((y - LANE_TOP) / LANE_HEIGHT)),
+      Math.max(0, Math.floor((y - metrics.top) / metrics.laneHeight)),
     );
-    const position = positionsRef.current[lane];
-    if (!position) {
-      handleShot(null);
+    handleShot(lane);
+  };
+
+  const handleCanvasMove = (event: MouseEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (phaseRef.current !== "playing") {
+      canvas.style.cursor = "default";
       return;
     }
-    const inTargetX =
-      x >= position.x - 20 && x <= position.x + TARGET_WIDTH + 20;
-    const laneTop = LANE_TOP + lane * LANE_HEIGHT;
-    const inTargetY = y >= laneTop - 10 && y <= laneTop + TARGET_HEIGHT + 12;
-    handleShot(inTargetX && inTargetY ? lane : null);
+    const rect = canvas.getBoundingClientRect();
+    const y = event.clientY - rect.top;
+    const metrics = getLaneMetrics(rect.height);
+    const insideLanes =
+      y >= metrics.top &&
+      y <= metrics.top + TARGET_COUNT * metrics.laneHeight;
+    canvas.style.cursor = insideLanes ? "pointer" : "default";
   };
 
   if (!currentQuestion) {
     return (
-      <div className="empty-panel">
-        <PixelIcon name="info" size={32} />
-        <p>В выбранном уровне нет слов для игры.</p>
-        <button type="button" className="app-button" onClick={onGoHome}>
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm">
+        <p className="text-sm text-slate-500">
+          В выбранном уровне нет слов для игры.
+        </p>
+        <button
+          type="button"
+          onClick={onGoHome}
+          className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 active:scale-95"
+        >
+          <ArrowLeft className="h-4 w-4" />
           В главное меню
         </button>
       </div>
@@ -642,82 +818,136 @@ function GalleryRound({
     : 0;
 
   return (
-    <div className="gallery-shell">
-      <div className="gallery-hud">
-        <div className="gallery-question">
-          <span className="hud-caption">Найдите перевод</span>
-          <strong className="gallery-question-word">
-            {currentQuestion.word.ru}
-          </strong>
-          <span className="gallery-question-hint">
-            Найдите карточку с английским словом и выстрелите по ней
-          </span>
-        </div>
-        <div className="gallery-stats">
-          <div className="hud-box">
-            <span className="hud-label">Очки</span>
-            <span className="hud-value">{String(stats.score).padStart(4, "0")}</span>
+    <div>
+      <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-600">
+              Найдите перевод
+            </span>
+            <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              {currentQuestion.word.ru}
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Кликните по карточке с английским словом.
+            </p>
           </div>
-          <div className="hud-box lives-box">
-            <span className="hud-label">Жизни</span>
-            <span className="hud-hearts" aria-label={`Жизней: ${stats.lives}`}>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-500">
+              Очки
+              <strong className="text-sm tabular-nums text-slate-900">
+                {stats.score}
+              </strong>
+            </span>
+
+            <span
+              role="img"
+              aria-label={`Жизней: ${stats.lives}`}
+              className="inline-flex items-center gap-1 rounded-full border border-rose-200/80 bg-rose-50 px-3 py-2"
+            >
               {Array.from({ length: 3 }, (_, index) => (
-                <PixelIcon
+                <Heart
                   key={index}
-                  name={index < stats.lives ? "heart" : "heart-empty"}
-                  size={18}
+                  className={`h-3.5 w-3.5 ${
+                    index < stats.lives
+                      ? "fill-rose-500 text-rose-500"
+                      : "fill-transparent text-rose-200"
+                  }`}
+                  strokeWidth={2}
+                  aria-hidden="true"
                 />
               ))}
             </span>
-          </div>
-          <div className="hud-box">
-            <span className="hud-label">Мишень</span>
-            <span className="hud-value">
-              {Math.min(questionIndex + 1, questions.length)}
-              <small>/{questions.length}</small>
+
+            <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-500">
+              Точность
+              <strong className="text-sm tabular-nums text-slate-900">
+                {accuracy}%
+              </strong>
             </span>
           </div>
-          <div className="hud-box accuracy-box">
-            <span className="hud-label">Точность</span>
-            <span className="hud-value">{accuracy}%</span>
-          </div>
+        </div>
+
+        <div className="mt-5 flex items-center gap-3">
+          <ProgressBar
+            value={
+              (Math.min(questionIndex + 1, questions.length) /
+                questions.length) *
+              100
+            }
+            label="Пройдено мишеней"
+            className="flex-1"
+          />
+          <span className="shrink-0 text-xs font-medium tabular-nums text-slate-500">
+            {Math.min(questionIndex + 1, questions.length)} /{" "}
+            {questions.length}
+          </span>
         </div>
       </div>
 
-      <div className="gallery-canvas-wrap">
+      <div className="relative mt-5 overflow-hidden rounded-3xl border border-slate-200/80 bg-indigo-50/30 shadow-sm">
         <canvas
           ref={canvasRef}
-          className="gallery-canvas"
-          width={GALLERY_WIDTH}
-          height={GALLERY_HEIGHT}
+          width={960}
+          height={420}
           onClick={handleCanvasClick}
-          aria-label="Тир: пять движущихся мишеней с английскими словами. Кликните по мишени или нажмите клавишу с номером."
+          onMouseMove={handleCanvasMove}
+          className="block h-[360px] w-full touch-manipulation sm:h-[420px]"
+          aria-label="Игровое поле: пять движущихся карточек с английскими словами. Кликните по карточке или нажмите клавишу от 1 до 5."
         />
+
         {feedback ? (
           <div
-            className={`gallery-feedback feedback-${feedback.kind}`}
             role="status"
             aria-live="polite"
+            className={`pointer-events-none absolute inset-x-3 bottom-3 mx-auto flex max-w-md animate-card-in items-start gap-2.5 rounded-2xl border bg-white/95 px-4 py-3 shadow-lg backdrop-blur ${
+              feedback.kind === "hit"
+                ? "border-emerald-200"
+                : "border-rose-200"
+            }`}
           >
-            <span className="feedback-title">{feedback.title}</span>
-            <span className="feedback-detail">{feedback.detail}</span>
+            <span
+              className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-white ${
+                feedback.kind === "hit" ? "bg-emerald-500" : "bg-rose-500"
+              }`}
+            >
+              {feedback.kind === "hit" ? (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <X className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </span>
+            <div className="min-w-0">
+              <p
+                className={`text-sm font-semibold ${
+                  feedback.kind === "hit"
+                    ? "text-emerald-900"
+                    : "text-rose-900"
+                }`}
+              >
+                {feedback.title}
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                {feedback.detail}
+              </p>
+            </div>
           </div>
         ) : null}
-        <div className="gallery-scanlines" aria-hidden="true" />
       </div>
 
-      <div className="gallery-instructions">
-        <span>
-          <PixelIcon name="target" size={14} />
-          Кликните по мишени с правильным переводом
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-400">
+        <span className="inline-flex items-center gap-1.5">
+          <MousePointer2 className="h-3.5 w-3.5" aria-hidden="true" />
+          Кликните по карточке
         </span>
-        <span>
-          <PixelIcon name="keyboard" size={14} />
-          Клавиши 1–5 тоже стреляют
+        <span className="inline-flex items-center gap-1.5">
+          <Keyboard className="h-3.5 w-3.5" aria-hidden="true" />
+          1–5 — быстрый выбор
         </span>
-        <span>
-          <PixelIcon name="heart" size={14} />
-          Промах отнимает жизнь
+        <span className="inline-flex items-center gap-1.5">
+          <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+          Ошибка отнимает жизнь
         </span>
       </div>
 
@@ -751,100 +981,131 @@ function RoundSummary({
 }: RoundSummaryProps) {
   const { stats } = result;
   const success = accuracy >= 60 && stats.lives > 0;
+  const statItems = [
+    { label: "Очки", value: String(stats.score) },
+    { label: "Точность", value: `${accuracy}%` },
+    { label: "Попадания", value: String(stats.hits) },
+    { label: "Промахи", value: String(stats.misses) },
+  ];
+
   return (
-    <RetroModal
+    <Modal
       title="Результаты раунда"
-      icon="trophy"
+      size="lg"
       onClose={onGoHome}
-      className="summary-modal"
-      actions={
+      footer={
         <>
-          <button type="button" className="app-button" onClick={onRestart}>
-            <PixelIcon name="refresh" size={14} />
+          <button
+            type="button"
+            onClick={onRestart}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-95"
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Ещё раунд
           </button>
           <button
             type="button"
-            className="app-button default"
             onClick={onGoHome}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 active:scale-95"
           >
-            <PixelIcon name="arrow-left" size={12} />
-            В главное меню
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            В обзор
           </button>
         </>
       }
     >
-      <div className="summary-hero">
-        <span className="summary-trophy" aria-hidden="true">
-          <PixelIcon name="trophy" size={48} />
+      <div className="text-center">
+        <span
+          className={`mx-auto grid h-16 w-16 place-items-center rounded-full ${
+            success
+              ? "bg-emerald-50 text-emerald-600"
+              : "bg-indigo-50 text-indigo-600"
+          }`}
+        >
+          <Trophy className="h-7 w-7" aria-hidden="true" />
         </span>
-        <div>
-          <h2>{success ? "Отличная стрельба!" : "Раунд завершён"}</h2>
-          <p>
-            {success
-              ? "Вы уверенно находите английские слова. Продолжайте тренировку!"
-              : "Загляните в карточки и попробуйте снова — меткость приходит с практикой."}
-          </p>
-        </div>
+        <h2 className="mt-4 text-xl font-bold tracking-tight text-slate-900">
+          {success ? "Отличный раунд!" : "Раунд завершён"}
+        </h2>
+        <p className="mx-auto mt-1 max-w-sm text-sm leading-relaxed text-slate-500">
+          {success
+            ? "Вы уверенно находите английские слова. Продолжайте тренировку."
+            : "Загляните в карточки и попробуйте снова — меткость приходит с практикой."}
+        </p>
       </div>
 
-      <div className="summary-stat-grid">
-        <div>
-          <span>Очки</span>
-          <strong>{stats.score}</strong>
-        </div>
-        <div>
-          <span>Точность</span>
-          <strong>{accuracy}%</strong>
-        </div>
-        <div>
-          <span>Попадания</span>
-          <strong>{stats.hits}</strong>
-        </div>
-        <div>
-          <span>Промахи</span>
-          <strong>{stats.misses}</strong>
-        </div>
+      <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {statItems.map((item) => (
+          <div
+            key={item.label}
+            className="rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2.5 text-center"
+          >
+            <span className="block text-[11px] font-medium text-slate-500">
+              {item.label}
+            </span>
+            <strong className="mt-0.5 block text-lg font-semibold tabular-nums text-slate-900">
+              {item.value}
+            </strong>
+          </div>
+        ))}
       </div>
 
-      <div className="summary-word-heading">
-        <h3>Обновлённый прогресс</h3>
-        <span>
-          Пройдено {result.encountered.length} из {result.totalQuestions}
-        </span>
+      <div className="mt-6">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold text-slate-900">
+            Обновлённый прогресс
+          </h3>
+          <span className="text-xs text-slate-400">
+            {result.encountered.length} из {result.totalQuestions}
+          </span>
+        </div>
+
+        <div className="mt-3 max-h-56 space-y-2 overflow-y-auto pr-1">
+          {result.encountered.map((word) => {
+            const entry = progress[word.id];
+            const mastery = entry?.mastery ?? 0;
+            return (
+              <div
+                key={word.id}
+                className="rounded-xl border border-slate-100 bg-slate-50/60 px-3 py-2"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="truncate text-sm font-medium text-slate-800">
+                    {word.en}
+                    <span className="ml-2 text-xs font-normal text-slate-400">
+                      {word.ru}
+                    </span>
+                  </p>
+                  <span className="shrink-0 text-[11px] font-medium tabular-nums text-slate-500">
+                    {mastery}%
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center gap-2">
+                  <ProgressBar
+                    value={mastery}
+                    label={`Мастерство: ${word.en}`}
+                    size="sm"
+                    tone={mastery >= 80 ? "emerald" : "indigo"}
+                    className="flex-1"
+                  />
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[10px] tabular-nums text-slate-400">
+                    <Check
+                      className="h-3 w-3 text-emerald-500"
+                      aria-hidden="true"
+                    />
+                    {entry?.correctCount ?? 0}
+                    <X
+                      className="ml-0.5 h-3 w-3 text-rose-400"
+                      aria-hidden="true"
+                    />
+                    {entry?.wrongCount ?? 0}
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
-      <div className="summary-word-list">
-        {result.encountered.map((word) => {
-          const entry = progress[word.id];
-          const mastery = entry?.mastery ?? 0;
-          return (
-            <div className="summary-word-row" key={word.id}>
-              <span className="summary-word-name">
-                <strong>{word.en}</strong>
-                <span>{word.ru}</span>
-              </span>
-              <span className="summary-mastery-bar">
-                <ProgressBar
-                  value={mastery}
-                  label={`Мастерство: ${word.en}`}
-                  className="slim-progress"
-                />
-              </span>
-              <span className="summary-mastery-value">{mastery}%</span>
-              <span className="summary-word-marks" aria-label="Ответы">
-                <span className="mark-correct">
-                  {entry?.correctCount ?? 0}
-                  <PixelIcon name="check" size={10} />
-                </span>
-                <span className="mark-wrong">
-                  {entry?.wrongCount ?? 0}
-                  <PixelIcon name="cross" size={10} />
-                </span>
-              </span>
-            </div>
-          );
-        })}
-      </div>
-    </RetroModal>
+    </Modal>
   );
 }

@@ -1,82 +1,70 @@
-import { WORDS, LEVELS, wordsForLevel } from "../data";
 import {
-  masteredCount,
-  type ProgressMap,
-} from "../services/storageService";
+  BookOpen,
+  Check,
+  GraduationCap,
+  Layers,
+  Lightbulb,
+  MessagesSquare,
+  PenLine,
+  Sparkles,
+  Target,
+  type LucideIcon,
+} from "lucide-react";
+import { LEVELS, WORDS, wordsForLevel } from "../data";
+import { masteredCount, type ProgressMap } from "../services/storageService";
 import { playClick } from "../services/soundService";
-import type { LaunchMode, StatusNotice } from "../types/ui";
-import { BrandMark, PixelIcon, type IconName } from "../components/PixelIcons";
+import type { LaunchMode } from "../types/ui";
 import { ProgressBar } from "../components/ProgressBar";
 
 interface DashboardProps {
   selectedLevel: number;
   progress: ProgressMap;
-  notice: StatusNotice | null;
   onSelectLevel: (level: number) => void;
-  onLaunch: (mode: LaunchMode) => void;
-  onExport: () => void;
-  onRequestImport: () => void;
+  onLaunch: (mode: LaunchMode, level: number) => void;
 }
 
 interface ModeInfo {
   id: LaunchMode;
-  title: string;
-  kicker: string;
-  description: string;
-  icon: IconName;
-  meta: string;
+  label: string;
+  hint: string;
+  icon: LucideIcon;
 }
 
 const MODES: ModeInfo[] = [
   {
     id: "flashcards",
-    title: "Карточки",
-    kicker: "Подготовка",
-    description:
-      "Познакомьтесь со словами уровня, прослушайте британское произношение и разберите примеры.",
-    icon: "flashcards",
-    meta: "20 слов",
+    label: "Карточки",
+    hint: "Повторить слова",
+    icon: BookOpen,
   },
   {
     id: "gallery",
-    title: "Тир",
-    kicker: "Аркада",
-    description:
-      "Стреляйте по английскому переводу русского слова. Три жизни и десять мишеней.",
-    icon: "gallery",
-    meta: "3 жизни",
+    label: "Тир",
+    hint: "Быстрый подбор",
+    icon: Target,
   },
   {
     id: "builder",
-    title: "Конструктор фраз",
-    kicker: "Практика",
-    description:
-      "Переведите знакомое предложение и расставьте английские слова в правильном порядке.",
-    icon: "builder",
-    meta: "Сборка",
+    label: "Фразы",
+    hint: "Собрать предложение",
+    icon: PenLine,
   },
   {
     id: "dialogues",
-    title: "Ролевые диалоги",
-    kicker: "Разговор",
-    description:
-      "Закажите кофе в лондонском кафе или пройдите паспортный контроль в аэропорту.",
-    icon: "dialogue",
-    meta: "2 сценария",
+    label: "Диалоги",
+    hint: "Ролевая практика",
+    icon: MessagesSquare,
   },
 ];
 
 export function Dashboard({
   selectedLevel,
   progress,
-  notice,
   onSelectLevel,
   onLaunch,
-  onExport,
-  onRequestImport,
 }: DashboardProps) {
   const allMastered = masteredCount(WORDS, progress);
-  const overallPercent = (allMastered / WORDS.length) * 100;
+
   const answerStats = WORDS.reduce(
     (totals, word) => {
       const entry = progress[word.id];
@@ -86,225 +74,268 @@ export function Dashboard({
     },
     { correct: 0, wrong: 0 },
   );
-  const activeLevel = LEVELS.find((level) => level.id === selectedLevel);
-  const activeWords = wordsForLevel(selectedLevel);
-  const activeMastered = masteredCount(activeWords, progress);
+  const totalAnswers = answerStats.correct + answerStats.wrong;
+  const accuracy =
+    totalAnswers > 0
+      ? Math.round((answerStats.correct / totalAnswers) * 100)
+      : null;
+  const inProgress = WORDS.filter((word) => {
+    const mastery = progress[word.id]?.mastery ?? 0;
+    return mastery > 0 && mastery < 80;
+  }).length;
 
   return (
-    <div className="screen dashboard-screen">
-      <section className="dashboard-hero">
-        <span className="hero-logo">
-          <BrandMark size={86} />
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
+      <header>
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-100 bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          Курс английского
         </span>
-        <div className="hero-copy">
-          <span className="hero-kicker">
-            Интерактивный курс · выпуск 1998
+        <h1 className="mt-4 max-w-2xl text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          Продолжайте учиться в своём темпе
+        </h1>
+        <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-500">
+          Слова, слух, порядок слов и живая речь — четыре коротких формата, и на
+          каждом экране только то, что нужно сейчас.
+        </p>
+      </header>
+
+      <section
+        className="mt-8 grid gap-3 sm:grid-cols-3"
+        aria-label="Сводка прогресса"
+      >
+        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600">
+            <GraduationCap
+              className="h-[18px] w-[18px]"
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
           </span>
-          <h1 className="pixel-title">
-            Bridge <span>to</span> English
-          </h1>
-          <p className="hero-subtitle">
-            Английский шаг за шагом: слова, слух, фразы и живая речь.
-            Наденьте наушники и приготовьтесь к путешествию через Ла-Манш.
-          </p>
-          <div className="hero-tags" aria-label="Возможности игры">
-            <span className="hero-tag">40 слов</span>
-            <span className="hero-tag">2 уровня</span>
-            <span className="hero-tag">Британский акцент</span>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-500">Освоено</p>
+            <p className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900">
+              <span className="tabular-nums">{allMastered}</span>
+              <span className="ml-1 text-sm font-normal text-slate-400">
+                из {WORDS.length} слов
+              </span>
+            </p>
           </div>
         </div>
-        <div className="hero-progress" aria-label="Общий прогресс курса">
-          <span className="hero-progress-kicker">Общий прогресс</span>
-          <span className="hero-progress-value">{Math.round(overallPercent)}%</span>
-          <ProgressBar
-            value={overallPercent}
-            label="Общий прогресс курса"
-            segmented
-          />
-          <span className="hero-progress-caption">
-            Освоено {allMastered} из {WORDS.length} слов
+
+        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600">
+            <Layers
+              className="h-[18px] w-[18px]"
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
           </span>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-500">В работе</p>
+            <p className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900">
+              <span className="tabular-nums">{inProgress}</span>
+              <span className="ml-1 text-sm font-normal text-slate-400">
+                {pluralizeWords(inProgress)}
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
+            <Target
+              className="h-[18px] w-[18px]"
+              strokeWidth={1.8}
+              aria-hidden="true"
+            />
+          </span>
+          <div className="min-w-0">
+            <p className="text-xs font-medium text-slate-500">
+              Точность ответов
+            </p>
+            <p className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900">
+              <span className="tabular-nums">
+                {accuracy === null ? "—" : `${accuracy}%`}
+              </span>
+              <span className="ml-1 text-sm font-normal text-slate-400">
+                {totalAnswers > 0 ? `${totalAnswers} ответов` : "пока нет данных"}
+              </span>
+            </p>
+          </div>
         </div>
       </section>
 
-      <div className="dashboard-grid">
-        <div className="dashboard-main">
-          <fieldset className="win-group level-selector">
-            <legend>Выберите уровень</legend>
-            <p className="group-intro">
-              Слова курса собраны в два набора по двадцать карточек. Уровень
-              влияет на карточки, тир и конструктор фраз.
+      <section className="mt-10" aria-labelledby="levels-heading">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2
+              id="levels-heading"
+              className="text-lg font-semibold tracking-tight text-slate-900"
+            >
+              Уровни курса
+            </h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Выберите набор слов и формат тренировки.
             </p>
-            <div className="level-grid">
-              {LEVELS.map((level) => {
-                const levelWords = wordsForLevel(level.id);
-                const mastered = masteredCount(levelWords, progress);
-                const percent = (mastered / levelWords.length) * 100;
-                const active = selectedLevel === level.id;
-                return (
+          </div>
+          <p className="text-xs text-slate-400">
+            Слово считается освоенным при мастерстве 80% и выше
+          </p>
+        </div>
+
+        <div className="mt-5 grid gap-5 lg:grid-cols-2">
+          {LEVELS.map((level) => {
+            const levelWords = wordsForLevel(level.id);
+            const mastered = masteredCount(levelWords, progress);
+            const percent =
+              levelWords.length > 0
+                ? (mastered / levelWords.length) * 100
+                : 0;
+            const active = selectedLevel === level.id;
+            const firstId = levelWords[0]?.id;
+            const lastId = levelWords[levelWords.length - 1]?.id;
+
+            return (
+              <article
+                key={level.id}
+                className={`flex flex-col rounded-3xl border bg-white p-5 shadow-sm transition sm:p-6 ${
+                  active
+                    ? "border-indigo-200 ring-4 ring-indigo-500/5"
+                    : "border-slate-200/80 hover:border-slate-300"
+                }`}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl text-sm font-bold tabular-nums ${
+                        active
+                          ? "bg-indigo-600 text-white shadow-sm"
+                          : "bg-slate-100 text-slate-500"
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {String(level.id).padStart(2, "0")}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-lg font-semibold tracking-tight text-slate-900">
+                        {level.title}
+                      </h3>
+                      <p className="mt-0.5 line-clamp-2 text-sm text-slate-500">
+                        {level.subtitle}
+                      </p>
+                    </div>
+                  </div>
+
                   <button
                     type="button"
-                    key={level.id}
-                    className={`level-card ${active ? "active" : ""}`}
-                    aria-pressed={active}
                     onClick={() => {
                       playClick();
                       onSelectLevel(level.id);
                     }}
+                    aria-pressed={active}
+                    className={`inline-flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition ${
+                      active
+                        ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                        : "border-slate-200 text-slate-500 hover:border-indigo-200 hover:text-indigo-600"
+                    }`}
                   >
-                    <span className="level-icon" aria-hidden="true">
-                      <PixelIcon
-                        name={level.id === 1 ? "book" : "plane"}
-                        size={32}
-                      />
-                    </span>
-                    <span className="level-copy">
-                      <span className="level-kicker">
-                        Уровень {level.id}
-                        {active ? " · выбран" : ""}
-                      </span>
-                      <span className="level-name">{level.title}</span>
-                      <span className="level-description">{level.subtitle}</span>
-                      <span className="level-count">
-                        Освоено {mastered} из {levelWords.length}
-                      </span>
-                      <span className="level-progress">
-                        <ProgressBar
-                          value={percent}
-                          label={`Прогресс уровня ${level.id}`}
-                        />
-                      </span>
-                    </span>
-                    <span className="level-check" aria-hidden="true">
-                      {active ? <PixelIcon name="check" size={20} /> : null}
-                    </span>
+                    {active ? (
+                      <>
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                        Активен
+                      </>
+                    ) : (
+                      "Выбрать"
+                    )}
                   </button>
-                );
-              })}
-            </div>
-          </fieldset>
+                </div>
 
-          <fieldset className="win-group modes-panel">
-            <legend>Режимы тренировки</legend>
-            <div className="mode-grid">
-              {MODES.map((mode) => (
-                <button
-                  type="button"
-                  key={mode.id}
-                  className={`mode-card mode-${mode.id}`}
-                  onClick={() => onLaunch(mode.id)}
-                >
-                  <span className="mode-card-top">
-                    <span className="mode-icon">
-                      <PixelIcon name={mode.icon} size={32} />
+                <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                  <span className="rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-600">
+                    Слова {firstId ?? "—"}–{lastId ?? "—"}
+                  </span>
+                  <span className="text-slate-400">
+                    {levelWords.length} карточек
+                  </span>
+                </div>
+
+                <div className="mt-5">
+                  <div className="flex items-center justify-between text-xs font-medium">
+                    <span className="text-slate-500">Освоено</span>
+                    <span className="tabular-nums text-slate-700">
+                      {mastered} из {levelWords.length}
                     </span>
-                    <span className="mode-kicker">{mode.kicker}</span>
-                    <span className="mode-meta">{mode.meta}</span>
-                  </span>
-                  <span className="mode-title">{mode.title}</span>
-                  <span className="mode-description">{mode.description}</span>
-                  <span className="mode-launch">
-                    Открыть
-                    <PixelIcon name="arrow-right" size={12} />
-                  </span>
-                </button>
-              ))}
-            </div>
-          </fieldset>
+                  </div>
+                  <ProgressBar
+                    value={percent}
+                    label={`Прогресс уровня ${level.id}`}
+                    className="mt-2"
+                    tone={mastered === levelWords.length ? "emerald" : "indigo"}
+                  />
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-2">
+                  {MODES.map((mode) => {
+                    const Icon = mode.icon;
+                    return (
+                      <button
+                        key={mode.id}
+                        type="button"
+                        onClick={() => onLaunch(mode.id, level.id)}
+                        title={mode.hint}
+                        className="group flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left transition hover:border-indigo-200 hover:bg-indigo-50/60 active:scale-[0.99]"
+                      >
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-slate-50 text-slate-500 transition group-hover:bg-white group-hover:text-indigo-600">
+                          <Icon
+                            className="h-4 w-4"
+                            strokeWidth={1.9}
+                            aria-hidden="true"
+                          />
+                        </span>
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-slate-800 group-hover:text-indigo-700">
+                            {mode.label}
+                          </span>
+                          <span className="block truncate text-[11px] text-slate-400">
+                            {mode.hint}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </article>
+            );
+          })}
         </div>
+      </section>
 
-        <aside className="dashboard-aside">
-          <fieldset className="win-group stat-panel">
-            <legend>Ваш прогресс</legend>
-            <div className="big-stat">
-              <span className="big-stat-icon">
-                <PixelIcon name="trophy" size={40} />
-              </span>
-              <span className="big-stat-copy">
-                <span className="big-stat-value">{allMastered}</span>
-                <span className="big-stat-label">слов освоено</span>
-              </span>
-            </div>
-            <ProgressBar
-              value={overallPercent}
-              label="Освоенные слова"
-            />
-            <p className="stat-note">
-              Слово считается освоенным, когда его показатель мастерства
-              достигает 80%.
-            </p>
-            <dl className="stat-list">
-              <div>
-                <dt>Верных выстрелов</dt>
-                <dd>{answerStats.correct}</dd>
-              </div>
-              <div>
-                <dt>Промахов</dt>
-                <dd>{answerStats.wrong}</dd>
-              </div>
-              <div>
-                <dt>Активный уровень</dt>
-                <dd>
-                  {activeLevel?.id} · {activeMastered}/20
-                </dd>
-              </div>
-            </dl>
-          </fieldset>
-
-          <fieldset className="win-group backup-panel">
-            <legend>Резервная копия</legend>
-            <p className="backup-copy">
-              Сохраните прогресс в JSON-файл или восстановите его на другом
-              компьютере.
-            </p>
-            <div className="backup-actions">
-              <button
-                type="button"
-                className="app-button"
-                onClick={onExport}
-              >
-                <PixelIcon name="download" size={16} />
-                Экспорт…
-              </button>
-              <button
-                type="button"
-                className="app-button"
-                onClick={onRequestImport}
-              >
-                <PixelIcon name="upload" size={16} />
-                Импорт…
-              </button>
-            </div>
-            {notice ? (
-              <div
-                className={`status-notice status-${notice.kind}`}
-                role="status"
-              >
-                <PixelIcon
-                  name={notice.kind === "error" ? "cross" : "info"}
-                  size={16}
-                />
-                <span>{notice.text}</span>
-              </div>
-            ) : (
-              <p className="backup-filetype">
-                Формат файла: <code>bridge-to-english-save.json</code>
-              </p>
-            )}
-          </fieldset>
-
-          <div className="tip-panel">
-            <PixelIcon name="speaker" size={24} />
-            <div>
-              <span className="tip-title">Совет дня</span>
-              <p>
-                Нажимайте на динамик рядом с английским текстом — игра
-                постарается выбрать британский голос.
-              </p>
-            </div>
-          </div>
-        </aside>
-      </div>
+      <section className="mt-8 flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/50 p-5 sm:flex-row sm:items-start">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-indigo-600 ring-1 ring-indigo-100">
+          <Lightbulb className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <div>
+          <p className="text-sm font-semibold text-indigo-900">
+            Спокойная практика работает лучше
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-slate-600">
+            Начните с карточек, проверьте память в тире и закрепите результат в
+            диалогах. Прогресс сохраняется в браузере; резервную копию можно
+            скачать кнопкой в шапке.
+          </p>
+        </div>
+      </section>
     </div>
   );
+}
+
+function pluralizeWords(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) return "слово";
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
+    return "слова";
+  }
+  return "слов";
 }

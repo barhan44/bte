@@ -1,13 +1,20 @@
 import { useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  Languages,
+  PenLine,
+  RefreshCw,
+  RotateCcw,
+  Volume2,
+  X,
+} from "lucide-react";
 import type { WordItem } from "../types/domain";
 import { levelInfo } from "../data";
-import {
-  playClick,
-  playMiss,
-  speakText,
-} from "../services/soundService";
-import { PixelIcon } from "../components/PixelIcons";
-import { ScreenHeading } from "../components/ScreenHeading";
+import { playClick, playMiss, speakText } from "../services/soundService";
+import { AudioButton } from "../components/AudioButton";
+import { PageHeader } from "../components/PageHeader";
 
 interface SentenceBuilderProps {
   level: number;
@@ -180,14 +187,27 @@ export function SentenceBuilder({
 
   if (!puzzle) {
     return (
-      <div className="screen">
-        <ScreenHeading
+      <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+        <PageHeader
+          icon={PenLine}
           kicker="Практика"
           title="Конструктор фраз"
           description="В этом уровне пока нет предложений."
-          icon="builder"
-          onHome={onGoHome}
+          onBack={onGoHome}
         />
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm">
+          <p className="text-sm text-slate-500">
+            Выберите другой уровень на главном экране.
+          </p>
+          <button
+            type="button"
+            onClick={onGoHome}
+            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 active:scale-95"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            К уровням
+          </button>
+        </div>
       </div>
     );
   }
@@ -195,239 +215,246 @@ export function SentenceBuilder({
   const answerIsComplete =
     chosenTiles.filter((tile) => tile.source === "answer").length ===
     puzzle.tiles.filter((tile) => tile.source === "answer").length;
-  const progressHint =
-    result === "correct"
-      ? "Отлично! Предложение собрано верно."
-      : result === "incorrect"
-        ? "Пока не то. Проверьте порядок слов и верните лишние карточки."
-        : "Сначала прочитайте русский перевод, затем выберите английские слова.";
 
   return (
-    <div className="screen builder-screen">
-      <ScreenHeading
-        kicker="Практика · грамматика"
+    <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
+      <PageHeader
+        icon={PenLine}
+        kicker={`Практика · уровень ${level} · ${info.title}`}
         title="Конструктор фраз"
-        description={`Уровень ${level}: «${info.title}». Соберите английское предложение из слов — две карточки здесь лишние.`}
-        icon="builder"
-        onHome={onGoHome}
+        description="Соберите английское предложение из карточек. Два слова здесь лишние."
+        onBack={onGoHome}
       >
-        <span className="heading-badge">
-          <PixelIcon name="check" size={12} />
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
+          <Check className="h-3.5 w-3.5" aria-hidden="true" />
           Собрано: {solvedCount}
         </span>
-      </ScreenHeading>
+      </PageHeader>
 
-      <div className="builder-layout">
-        <section className="builder-board">
-          <div className="builder-prompt">
-            <div className="builder-prompt-heading">
-              <span className="builder-label">
-                <PixelIcon name="book" size={16} />
-                Переведите на английский
+      <section className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-7">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-600">
+            <Languages className="h-4 w-4" aria-hidden="true" />
+            Переведите на английский
+          </span>
+          <span className="rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
+            2 лишних слова
+          </span>
+        </div>
+
+        <p className="mt-4 text-xl font-semibold leading-snug tracking-tight text-slate-900 sm:text-2xl">
+          {puzzle.word.exampleRu}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-slate-500">
+          Соберите точный перевод из карточек ниже. Знаки препинания можно не
+          ставить.
+        </p>
+
+        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-3 pr-1 text-sm">
+          <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
+            Слово
+          </span>
+          <span className="font-medium text-slate-700">{puzzle.word.en}</span>
+          <span className="font-mono text-xs text-slate-400">
+            {puzzle.word.transcription}
+          </span>
+          <AudioButton
+            text={puzzle.word.en}
+            variant="ghost"
+            size="sm"
+            label={`Прослушать слово ${puzzle.word.en}`}
+          />
+        </div>
+
+        <div
+          aria-label="Ваше предложение"
+          className={`mt-5 min-h-[104px] rounded-2xl border-2 border-dashed p-4 transition ${
+            result === "correct"
+              ? "border-emerald-300 bg-emerald-50/50"
+              : result === "incorrect"
+                ? "border-rose-200 bg-rose-50/40"
+                : "border-slate-200 bg-slate-50/70"
+          }`}
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+              Ваше предложение
+            </span>
+            {chosenTiles.length > 0 ? (
+              <span className="text-[11px] tabular-nums text-slate-400">
+                {chosenTiles.length}{" "}
+                {chosenTiles.length === 1 ? "слово" : "слов"}
               </span>
-              <span className="builder-prompt-badge">2 лишних слова</span>
+            ) : null}
+          </div>
+
+          {chosenTiles.length === 0 ? (
+            <p className="mt-3 text-sm text-slate-400">
+              Нажимайте на карточки со словами ниже…
+            </p>
+          ) : (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {chosenTiles.map((tile, index) => (
+                <button
+                  type="button"
+                  key={tile.key}
+                  onClick={() => removeTile(tile)}
+                  disabled={result === "correct"}
+                  aria-label={`Убрать слово ${tile.text} из позиции ${index + 1}`}
+                  className="group inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-60"
+                >
+                  {tile.text}
+                  {result !== "correct" ? (
+                    <X
+                      className="h-3 w-3 text-slate-300 transition group-hover:text-rose-400"
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                </button>
+              ))}
             </div>
-            <p className="builder-ru-sentence">{puzzle.word.exampleRu}</p>
-            <span className="builder-task-hint">
-              Соберите точный перевод из карточек. Знаки препинания можно
-              не ставить.
+          )}
+        </div>
+
+        <div className="mt-6">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-medium text-slate-500">Слова для сборки</span>
+            <span className="tabular-nums text-slate-400">
+              {poolTiles.length}
             </span>
           </div>
 
-          <div
-            className={`answer-slot ${result === "correct" ? "answer-correct" : ""} ${result === "incorrect" ? "answer-incorrect" : ""}`}
-            aria-label="Ваше предложение"
-          >
-            <span className="answer-slot-label">Ваше предложение</span>
-            {chosenTiles.length === 0 ? (
-              <span className="answer-placeholder">
-                Нажимайте на карточки со словами ниже…
+          <div className="mt-3 flex flex-wrap gap-2">
+            {poolTiles.length === 0 ? (
+              <span className="text-sm text-slate-400">
+                Все карточки использованы. Проверьте предложение!
               </span>
             ) : (
-              <div className="answer-tiles">
-                {chosenTiles.map((tile, index) => (
-                  <button
-                    type="button"
-                    key={tile.key}
-                    className="word-tile selected-tile"
-                    onClick={() => removeTile(tile)}
-                    disabled={result === "correct"}
-                    aria-label={`Убрать слово ${tile.text} из позиции ${index + 1}`}
-                  >
-                    <span className="tile-index">{index + 1}</span>
-                    {tile.text}
-                    {result !== "correct" ? (
-                      <PixelIcon name="cross" size={8} />
-                    ) : null}
-                  </button>
-                ))}
-              </div>
+              poolTiles.map((tile) => (
+                <button
+                  type="button"
+                  key={tile.key}
+                  onClick={() => addTile(tile)}
+                  disabled={result === "correct"}
+                  className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 disabled:opacity-50"
+                >
+                  {tile.text}
+                </button>
+              ))
             )}
           </div>
+        </div>
 
-          <div className="pool-area">
-            <div className="pool-heading">
-              <span>Слова для сборки</span>
-              <span className="pool-count">{poolTiles.length} шт.</span>
-            </div>
-            <div className="tile-pool">
-              {poolTiles.length === 0 ? (
-                <span className="pool-empty">
-                  Все карточки использованы. Проверьте предложение!
-                </span>
-              ) : (
-                poolTiles.map((tile) => (
-                  <button
-                    type="button"
-                    key={tile.key}
-                    className={`word-tile ${tile.source === "extra" ? "extra-tile" : ""}`}
-                    onClick={() => addTile(tile)}
-                    disabled={result === "correct"}
-                  >
-                    {tile.text}
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
-
+        {result !== "idle" ? (
           <div
-            className={`builder-message message-${result}`}
             aria-live="polite"
+            className={`mt-6 flex items-start gap-3 rounded-2xl border p-4 animate-card-in ${
+              result === "correct"
+                ? "border-emerald-200 bg-emerald-50"
+                : "border-rose-200 bg-rose-50"
+            }`}
           >
-            <PixelIcon
-              name={
-                result === "correct"
-                  ? "check"
-                  : result === "incorrect"
-                    ? "cross"
-                    : "info"
-              }
-              size={16}
-            />
-            <div>
-              <strong>{progressHint}</strong>
+            <span
+              className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-white ${
+                result === "correct" ? "bg-emerald-500" : "bg-rose-500"
+              }`}
+            >
               {result === "correct" ? (
-                <p className="builder-success-sentence">
-                  {puzzle.expectedSentence}
-                </p>
-              ) : null}
-              {result === "incorrect" ? (
-                <p>
-                  Подсказка: первое слово — «{puzzle.tiles.find((tile) => tile.key.startsWith("answer-0"))?.text ?? "…"}».
-                  {answerIsComplete
-                    ? " Все нужные карточки уже на месте."
-                    : " Проверьте, все ли карточки перевода использованы."}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="builder-actions">
-            <button
-              type="button"
-              className="app-button"
-              onClick={clearAnswer}
-              disabled={
-                chosenKeys.length === 0 || result === "correct"
-              }
-            >
-              <PixelIcon name="refresh" size={14} />
-              Очистить
-            </button>
-            {result === "correct" ? (
-              <button
-                type="button"
-                className="app-button"
-                onClick={() => speakText(puzzle.expectedSentence)}
-              >
-                <PixelIcon name="speaker" size={14} />
-                Повторить аудио
-              </button>
-            ) : null}
-            <span className="builder-action-spacer" />
-            <button
-              type="button"
-              className="app-button default"
-              onClick={checkAnswer}
-              disabled={chosenKeys.length === 0 || result === "correct"}
-            >
-              <PixelIcon name="check" size={14} />
-              Проверить
-            </button>
-            <button
-              type="button"
-              className="app-button"
-              onClick={nextPuzzle}
-            >
-              {result === "correct" ? "Следующее" : "Другое предложение"}
-              <PixelIcon name="arrow-right" size={12} />
-            </button>
-          </div>
-        </section>
-
-        <aside className="builder-aside">
-          <fieldset className="win-group builder-rule-panel">
-            <legend>Как собрать фразу</legend>
-            <ol className="builder-rules">
-              <li>
-                <span className="rule-number">1</span>
-                Прочитайте русский перевод и вспомните английскую конструкцию.
-              </li>
-              <li>
-                <span className="rule-number">2</span>
-                Нажимайте на карточки: они будут добавляться к предложению.
-              </li>
-              <li>
-                <span className="rule-number">3</span>
-                Две карточки — лишние. Вернуть слово можно щелчком по нему в
-                строке ответа.
-              </li>
-            </ol>
-          </fieldset>
-
-          <fieldset className="win-group word-hint-panel">
-            <legend>Слово в фокусе</legend>
-            <div className="focus-word-row">
-              <div>
-                <strong>{puzzle.word.en}</strong>
-                <span>{puzzle.word.transcription}</span>
-              </div>
-              <button
-                type="button"
-                className="audio-button compact-audio"
-                onClick={() => speakText(puzzle.word.en)}
-                aria-label={`Прослушать слово ${puzzle.word.en}`}
-              >
-                <PixelIcon name="speaker" size={14} />
-              </button>
-            </div>
-            <p>{puzzle.word.ru}</p>
-            <span className="focus-word-note">
-              Подсказка всегда доступна, но сначала попробуйте вспомнить
-              фразу самостоятельно.
+                <Check className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <X className="h-4 w-4" aria-hidden="true" />
+              )}
             </span>
-          </fieldset>
+            <div className="min-w-0">
+              <p
+                className={`text-sm font-semibold ${
+                  result === "correct" ? "text-emerald-900" : "text-rose-900"
+                }`}
+              >
+                {result === "correct"
+                  ? "Отлично! Предложение собрано верно."
+                  : "Пока не то. Сверьтесь с правильным порядком."}
+              </p>
+              <p
+                className={`mt-1 text-sm leading-relaxed ${
+                  result === "correct"
+                    ? "text-emerald-800/90"
+                    : "text-rose-800/90"
+                }`}
+              >
+                {result === "correct"
+                  ? puzzle.expectedSentence
+                  : `Правильный порядок: «${puzzle.expectedSentence}»`}
+              </p>
+              {result === "incorrect" ? (
+                <p className="mt-1 text-xs text-rose-700/80">
+                  {answerIsComplete
+                    ? "Все нужные карточки уже на месте — проверьте их порядок."
+                    : "Проверьте, все ли карточки перевода использованы."}
+                </p>
+              ) : null}
+            </div>
+          </div>
+        ) : null}
 
-          <fieldset className="win-group builder-stats-panel">
-            <legend>Задание</legend>
-            <dl className="builder-stats">
-              <div>
-                <dt>Собрано</dt>
-                <dd>{solvedCount}</dd>
-              </div>
-              <div>
-                <dt>Попыток</dt>
-                <dd>{attempts}</dd>
-              </div>
-              <div>
-                <dt>Лишних слов</dt>
-                <dd>2</dd>
-              </div>
-            </dl>
-          </fieldset>
-        </aside>
-      </div>
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={clearAnswer}
+            disabled={chosenKeys.length === 0 || result === "correct"}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-95 disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:bg-white"
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            Очистить
+          </button>
+          <span className="text-xs text-slate-400">
+            Попыток: <span className="tabular-nums">{attempts}</span>
+          </span>
+
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            {result === "correct" ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => speakText(puzzle.expectedSentence)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-95"
+                >
+                  <Volume2 className="h-4 w-4" aria-hidden="true" />
+                  Повторить аудио
+                </button>
+                <button
+                  type="button"
+                  onClick={nextPuzzle}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 active:scale-95"
+                >
+                  Следующее
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={nextPuzzle}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 active:scale-95"
+                >
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  Другое
+                </button>
+                <button
+                  type="button"
+                  onClick={checkAnswer}
+                  disabled={chosenKeys.length === 0}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 active:scale-95 disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+                >
+                  <Check className="h-4 w-4" aria-hidden="true" />
+                  Проверить
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }

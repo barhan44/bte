@@ -2,9 +2,11 @@
 
 ## Проект
 
-**Bridge to English 98** — ретро-тренажёр английского языка в эстетике Windows 98 и 16-битных игр. Vite + React + TypeScript, без бэкенда и роутера.
+**Bridge to English** — современный тренажёр английского языка в спокойной EdTech-эстетике (Duolingo / Notion / Linear). Vite + React + TypeScript + Tailwind CSS v4, без бэкенда и роутера.
 
-Главное правило продукта: **интерфейс, кнопки, подсказки и переводы — на русском; учебный контент (слова, предложения, реплики NPC) — на английском.** Английским остаётся только бренд игры.
+Дизайн опирается на Cognitive Load Theory и Multimedia Learning: один фокус на экране, минимум отвлекающих элементов, крупная типографика, мягкая семантическая обратная связь, озвучка рядом с учебным материалом.
+
+Главное правило продукта: **интерфейс, кнопки, подсказки и переводы — на русском; учебный контент (слова, предложения, реплики NPC) — на английском.** Английским остаётся только бренд Bridge to English.
 
 ## Команды
 
@@ -21,46 +23,54 @@ npm run preview
 
 ```text
 src/
-  App.tsx                 оболочка Win98, меню, вкладки, статус-бар, модалки
-  main.tsx                подключение 98.css и styles.css
-  types/domain.ts         WordItem, WordProgress, DialogueNode, DialogueScenario
-  types/ui.ts             ScreenId, LaunchMode, StatusNotice
+  App.tsx                  оболочка: навигация, тосты, экспорт/импорт, mute, About
+  main.tsx                 Inter Variable + index.css
+  index.css                Tailwind, токены, base-стили, keyframes
+  types/domain.ts          WordItem, WordProgress, DialogueNode, DialogueScenario
+  types/ui.ts              ScreenId, LaunchMode, StatusNotice
   data/
-    words.json            40 слов, 2 уровня по 20
-    dialogues.json        2 сценария по 6 узлов
-    index.ts              типизированные экспорты, LEVELS, wordsForLevel()
+    words.json             40 слов, 2 уровня по 20
+    dialogues.json         2 сценария по 6 узлов
+    index.ts               типизированные экспорты, LEVELS, wordsForLevel()
   services/
-    soundService.ts       Web Audio SFX + speechSynthesis (British en-GB)
-    storageService.ts     localStorage, SRS-lite, JSON export/import
-    galleryArt.ts         SVG-фон и мишени для Canvas, собственный 5×7 шрифт
+    soundService.ts        мягкие Web Audio chimes, mute, speechSynthesis (en-GB)
+    storageService.ts      localStorage, SRS-lite, JSON export/import
+  components/
+    AppHeader.tsx          липкая шапка: бренд, навигация, прогресс, mute, сохранения
+    PageHeader.tsx         заголовок экрана режима + назад к обзору
+    AudioButton.tsx        единая кнопка озвучки
+    NpcAvatar.tsx          минималистичный векторный аватар NPC
+    Modal.tsx              глобальная модалка через portal
+    ProgressBar.tsx        доступный скруглённый прогресс-бар
+    Toast.tsx              глобальные уведомления
   screens/
-    Dashboard.tsx
+    Dashboard.tsx          уровни, сводка прогресса, запуск 4 режимов
     Flashcards.tsx
-    ShootingGallery.tsx
+    ShootingGallery.tsx    Retina canvas, мягкие мишени-пилюли, частицы
     SentenceBuilder.tsx
     Dialogues.tsx
-  components/             PixelIcon/BrandMark, NpcAvatar, RetroModal, меню, HUD
-  styles/
-    base.css              chrome, кнопки, модалки, типографика
-    dashboard.css
-    learning.css          карточки и конструктор фраз
-    gallery.css
-    dialogues.css
-    responsive.css
-  styles.css              только @import перечисленных файлов
+index.html                 без Google Fonts; favicon и meta в новой палитре
+vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 ```
+
+## Дизайн-система
+
+- **Tailwind CSS v4 — основная система стилей.** Единственный CSS-файл — `src/index.css`; в нём `@import "tailwindcss"`, `@theme` с шрифтами, base-правила и анимации. Не добавлять отдельные CSS-файлы на экраны и не возвращать `98.css`, пиксельные шрифты или Win98-chrome.
+- **Шрифт:** Inter Variable из `@fontsource-variable/inter`; стек `"Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif`. Он же используется в Canvas. Транскрипции — `font-mono`.
+- **Палитра:** фон `slate-50`, карточки `bg-white` + `border-slate-200/80` + `shadow-sm`, основной акцент `indigo-600`, успех `emerald-500`, мягкая ошибка `rose-500` (никогда не чистый красный).
+- **Форма:** карточки `rounded-2xl` / `rounded-3xl`, кнопки `rounded-xl` или pill; щедрые отступы; hover/active состояния с `active:scale-95`.
+- **Фокус обучения:** Flashcards и SentenceBuilder — `max-w-2xl mx-auto`; ShootingGallery — `max-w-4xl`; Dialogues — `max-w-5xl`. Не добавлять боковые панели и лишние HUD в активные режимы.
+- **Типографика:** целевое английское слово — `text-3xl`/`text-4xl`+ `font-bold tracking-tight text-slate-900`; IPA — `font-mono text-slate-500`; русский перевод — `text-lg text-slate-600`.
+- **Иконки:** только `lucide-react`, без emoji, иконочных шрифтов и самодельных пиксельных SVG.
+- **Доступность:** видимые focus-состояния indigo, `aria-label` на иконочных кнопках, `role="progressbar"` с ARIA-значениями, `prefers-reduced-motion` в `index.css`.
 
 ## Технические правила
 
-- **Windows 98:** использовать `98.css` для окон, title bar, кнопок, tabs, progress-indicator и fieldset. Не заменять системный chrome самодельным.
-- **macOS/Safari:** сохранять глобальные `-webkit-appearance: none; appearance: none; border-radius: 0` для controls. Не убирать эти overrides.
-- **Шрифты:** Google Fonts `Pixelify Sans` (латиница), `Press Start 2P` (цифры/счётчики), `Handjet` — обязательный кириллический fallback для заголовков. У Pixelify Sans и Press Start 2P нет кириллицы, поэтому не удалять Handjet из стека. Основной читаемый шрифт — Tahoma / MS Sans Serif.
-- **Иконки:** только inline SVG через `PixelIcon`/`BrandMark`/`NpcAvatar`, с `shape-rendering="crispEdges"` и `image-rendering: pixelated`. Не использовать emoji и иконочные шрифты.
-- **Тир:** фон и мишени — SVG-спрайты из `galleryArt.ts`, растрированные в Canvas через data URI. Обязательны `ctx.imageSmoothingEnabled = false`, CSS `image-rendering: pixelated` и RGB-палитра 16-битного вида. Не заменять Canvas на DOM-анимацию.
-- **CSS:** стили разделены по экранам и импортируются только в `styles.css`. Учитывать breakpoints 1080/980/860/720/500 px.
 - **TypeScript:** strict, `noUnusedLocals`, `noUnusedParameters`. Не добавлять `any`; импорты типов через `import type`.
-- **Vite:** `base: "./"` нужен для корректных относительных asset-путей; менять осознанно.
-- **UI-состояния:** навигация только через `ScreenId`; глобальные модалки рендерятся через `RetroModal` (portal в `document.body`).
+- **Vite:** сохранять `base: "./"` для корректных относительных asset-путей; Tailwind подключается через плагин `@tailwindcss/vite`.
+- **UI-состояния:** навигация только через `ScreenId`; модалки — через `components/Modal.tsx` (portal в `document.body`).
+- **Тир (Canvas):** рисовать в CSS-пикселях, но масштабировать буфер по `window.devicePixelRatio` (ограничение до 3) и делать `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` каждый кадр. Никакого `imageSmoothingEnabled = false`, пиксельных спрайтов и `image-rendering: pixelated`. Мишени — белые скруглённые пилюли с номером 1–5, текст — Inter. Хитбокс — вся строка полосы. Клавиши `1`–`5` обязательны.
+- **Анимации:** только сдержанные (fade/slide/scale) через keyframes в `index.css`; уважать `prefers-reduced-motion`.
 
 ## Данные и прогресс
 
@@ -69,22 +79,26 @@ src/
 - Прогресс: `localStorage` ключ `bridge-to-english:progress:v1`, карта `Record<number, WordProgress>`.
 - Правильный выстрел: `mastery +20` (clamp 0–100), `correctCount +1`; ошибка: `wrongCount +1`. Освоенное слово — `mastery >= 80`.
 - SRS-lite в `selectWordsForStudy` отдаёт приоритет словам с низким mastery и высоким wrongCount; не инвертировать сортировку.
-- Экспорт/импорт — JSON с envelope формата `bridge-to-english-save`, поддержка plain-map для импорта.
+- Экспорт/импорт — JSON с envelope `bridge-to-english-save`, поддержка plain-map для импорта.
+- Логику `storageService.ts` и содержимое JSON трогать только по прямой просьбе.
 
 ## Звук
 
-- Все SFX синтезируются через Web Audio API: `playShoot`, `playHit`, `playMiss`, `playWin`, `playClick`.
-- Озвучка — `speakText` через `speechSynthesis`: приоритет голосу Daniel, затем любому `en-GB`. Не вызывать `speechSynthesis.speak` до `cancel` с задержкой, установленной в сервисе.
+- Все SFX синтезируются через Web Audio API только мягкими синусоидами: `playClick` — тихий тап, `playShoot` — короткий тик, `playHit` — восходящая маримба, `playMiss` — низкий мягкий thud, `playWin` — тёплый мажорный аккорд. **Не возвращать square/sawtooth, шум и 8-битные взрывы.**
+- Mute-toggle в шапке; состояние хранится в `localStorage` ключом `bridge-to-english:audio:v1`; при mute `speakText` молчит и звук контекста приостанавливается. Экспортируются `isMuted()` и `setMuted()`.
+- Озвучка — `speakText` через `speechSynthesis`: приоритет голосу Daniel, затем любому `en-GB`, затем английскому. Не вызывать `speak` до `cancel` с задержкой, установленной в сервисе.
+- Автоозвучка: новое слово в Flashcards и успешно собранное предложение в SentenceBuilder (Modality Principle).
 
 ## Проверка перед завершением
 
 1. `npm run build` проходит без ошибок.
-2. Карточки: листание, IPA, перевод, примеры, аудио, «В Тир!».
-3. Тир: 5 мишеней, клик и клавиши 1–5, жизни, звуки, итоговая модалка, сохранение прогресса.
-4. Конструктор: верная сборка, 2 лишних слова, аудио при успехе.
-5. Диалоги: успешная реплика, fallback при ошибке, перевод-подсказка, restart.
-6. Экспорт/импорт сохранения; адаптивность до мобильной ширины.
+2. Обзор: шапка (название, pill освоения, mute, экспорт/импорт), две карточки уровней со словами 1–20 / 21–40, прогресс и четыре кнопки запуска.
+3. Карточки: автоозвучка нового слова, `Space` — аудио, `←`/`→` — листание, IPA/перевод/пример.
+4. Тир: 5 движущихся пилюль, клавиши `1`–`5`, клик по строке, жизни, частицы, чёткий текст на Retina, итоговая модалка и сохранение прогресса.
+5. Конструктор: верная сборка, 2 лишних слова, розовый баннер с правильным порядком, автоозвучка успеха.
+6. Диалоги: смена сценария, успешная свободная реплика, fallback при ошибке, перевод по тумблеру, restart.
+7. Экспорт/импорт сохранения; адаптивность до мобильной ширины; отсутствие горизонтального скролла.
 
 ## Статус
 
-MVP реализован. Точка продолжения — по запросу пользователя; крупные изменения сначала согласовывать.
+Современный EdTech-редизайн реализован. Точка продолжения — по запросу пользователя; крупные изменения сначала согласовывать.
