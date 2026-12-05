@@ -1,4 +1,5 @@
 import {
+  BookMarked,
   BookOpen,
   CircleHelp,
   Download,
@@ -35,6 +36,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Обзор", icon: LayoutGrid },
+  { id: "grammar", label: "Грамматика", icon: BookMarked },
   { id: "flashcards", label: "Карточки", icon: BookOpen },
   { id: "gallery", label: "Тир", icon: Target },
   { id: "builder", label: "Фразы", icon: PenLine },
@@ -74,7 +76,7 @@ export function AppHeader({
 
         <nav
           aria-label="Разделы"
-          className="hidden flex-1 items-center justify-center lg:flex"
+          className="hidden flex-1 items-center justify-center xl:flex"
         >
           <div className="flex items-center gap-0.5 rounded-xl bg-slate-100/80 p-1">
             {NAV_ITEMS.map((item) => {
@@ -102,7 +104,7 @@ export function AppHeader({
           </div>
         </nav>
 
-        <div className="ml-auto flex items-center gap-0.5 lg:ml-0">
+        <div className="ml-auto flex items-center gap-0.5 xl:ml-0">
           <span
             className="mr-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700"
             title="Освоенные слова"
@@ -160,7 +162,7 @@ export function AppHeader({
 
       <nav
         aria-label="Разделы"
-        className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 pb-2 lg:hidden"
+        className="no-scrollbar mx-auto flex max-w-7xl gap-1 overflow-x-auto px-3 pb-2 xl:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;

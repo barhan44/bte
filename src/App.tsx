@@ -13,6 +13,7 @@ import {
   WORDS,
   wordsForLevel,
 } from "./data";
+import { GRAMMAR_TOPICS } from "./data/grammar";
 import {
   downloadProgress,
   importProgressFile,
@@ -37,6 +38,7 @@ import { Flashcards } from "./screens/Flashcards";
 import { ShootingGallery } from "./screens/ShootingGallery";
 import { SentenceBuilder } from "./screens/SentenceBuilder";
 import { Dialogues } from "./screens/Dialogues";
+import { GrammarGuide } from "./screens/GrammarGuide";
 
 const ABOUT_FACTS: Array<{ label: string; value: string }> = [
   {
@@ -47,6 +49,11 @@ const ABOUT_FACTS: Array<{ label: string; value: string }> = [
     label: "Уровни",
     value: `${LEVELS.length} · ${STAGES.length} этапов`,
   },
+  {
+    label: "Грамматика",
+    value: `${GRAMMAR_TOPICS.length} тем`,
+  },
+  { label: "Самопроверка", value: "5 вопросов в теме" },
   { label: "Диалоги", value: `${DIALOGUES.length} сценария` },
   { label: "Поиск", value: "на русском и английском" },
   { label: "Произношение", value: "британский английский" },
@@ -217,6 +224,10 @@ export default function App() {
         ) : null}
 
         {screen === "dialogues" ? <Dialogues onGoHome={handleGoHome} /> : null}
+
+        {screen === "grammar" ? (
+          <GrammarGuide onGoHome={handleGoHome} />
+        ) : null}
       </main>
 
       <input
@@ -256,8 +267,8 @@ export default function App() {
               </h3>
               <p className="mt-1 text-sm leading-relaxed text-slate-500">
                 2 000 самых нужных английских слов, 100 уровней и 10 этапов:
-                карточки, тир на скорость, конструктор фраз и ролевые диалоги
-                в одном интерфейсе.
+                карточки, тир на скорость, конструктор фраз, ролевые диалоги
+                и справочник по грамматике в одном интерфейсе.
               </p>
             </div>
           </div>

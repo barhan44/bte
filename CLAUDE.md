@@ -31,6 +31,7 @@ src/
   data/
     words.json             2000 слов, 100 уровней по 20 (10 этапов по 200)
     dialogues.json         2 сценария по 6 узлов
+    grammar.ts             6 тем, формулы, 30 quiz-вопросов, 80 irregular verbs
     index.ts               WORDS, STAGES, LEVELS, wordsForLevel(), wordsForStage()
   services/
     soundService.ts        мягкие Web Audio chimes, mute, speechSynthesis (en-GB)
@@ -49,6 +50,7 @@ src/
     ShootingGallery.tsx    Retina canvas, печатный тир: мишень, турель, комбо
     SentenceBuilder.tsx
     Dialogues.tsx
+    GrammarGuide.tsx       двухколоночный справочник, примеры с аудио, Quick Check
 index.html                 без Google Fonts; favicon и meta в новой палитре
 vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 ```
@@ -69,7 +71,8 @@ vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 
 - **TypeScript:** strict, `noUnusedLocals`, `noUnusedParameters`. Не добавлять `any`; импорты типов через `import type`.
 - **Vite:** сохранять `base: "./"` для корректных относительных asset-путей; Tailwind подключается через плагин `@tailwindcss/vite`.
-- **UI-состояния:** навигация только через `ScreenId`; модалки — через `components/Modal.tsx` (portal в `document.body`).
+- **UI-состояния:** навигация только через `ScreenId` (`dashboard`, `flashcards`, `gallery`, `builder`, `dialogues`, `grammar`); `LaunchMode` — только четыре тренировочных режима. Модалки — через `components/Modal.tsx` (portal в `document.body`).
+- **Грамматика:** контент живёт в `src/data/grammar.ts`, экран — `GrammarGuide.tsx`. Двухколоночная сетка `lg:grid-cols-[280px_minmax(0,1fr)]`; на мобильном список тем складывается над статьёй. Каждый английский пример обязан рендериться через `ExampleRow` с `AudioButton` (`speakText`). В каждой теме ровно 5 quiz-вопросов с мгновенной emerald/rose-обратной связью и объяснением. Непрямые глаголы — 80 штук, сгруппированы по A–A–A / A–B–A / A–A–B / A–B–B / A–B–C, с поиском, фильтром и озвучкой V1–V2–V3.
 - **Тир (Canvas):** печатный тир, не multiple-choice. Мишень с русским словом едет по одной из трёх горизонтальных рельс слева направо 10–12 секунд; на ней — полоска оставшегося времени. Ввод — AUTO-focused консоль под ареной: `Enter` стреляет, `Tab` открывает следующую букву и сбрасывает комбо. Совпадение с `en` — без учёта регистра, с поддержкой синонимов через `/ , ; |`; одна опечатка на слово (Levenshtein = 1) не снимает жизнь. Промах или уход мишени снимает жизнь, обнуляет комбо и показывает правильный ответ. Комбо ×2, ×3… умножает очки (+100 за каждый уровень серии). Рисовать в CSS-пикселях, масштабировать буфер по `window.devicePixelRatio` (до 3) и делать `ctx.setTransform(dpr, 0, 0, dpr, 0, 0)` каждый кадр. Никакого `imageSmoothingEnabled = false`, пиксельных спрайтов и `image-rendering: pixelated`. Есть луч из турели, ripple, частицы, всплывающие очки и лёгкий shake.
 - **Анимации:** только сдержанные (fade/slide/scale) через keyframes в `index.css`; уважать `prefers-reduced-motion`.
 
@@ -99,7 +102,8 @@ vite.config.ts             @vitejs/plugin-react + @tailwindcss/vite
 4. Тир: мишень едет по рельсу 10–12 секунд, автофокус ввода, `Enter` — выстрел лучом, `Tab` — подсказка, опечатка прощается один раз, комбо, жизни, частицы, чёткий текст на Retina, итоговая модалка и сохранение прогресса. `autocomplete`, `autocorrect` и `spellcheck` на поле ввода выключены.
 5. Конструктор: верная сборка, 2 лишних слова, розовый баннер с правильным порядком, автоозвучка успеха.
 6. Диалоги: смена сценария, успешная свободная реплика, fallback при ошибке, перевод по тумблеру, restart.
-7. Экспорт/импорт сохранения; адаптивность до мобильной ширины; отсутствие горизонтального скролла.
+7. Грамматика: вкладка в шапке, 6 тем, двухколоночный layout, формулы с цветными auxiliary/markers, аудио у каждого примера, 5 вопросов с обратной связью, поиск и фильтр 80 неправильных глаголов.
+8. Экспорт/импорт сохранения; адаптивность до мобильной ширины; отсутствие горизонтального скролла.
 
 ## Статус
 
