@@ -1,3 +1,11 @@
+export type CourseId = "words" | "expressions";
+
+export type ExpressionCategory =
+  | "phrasal"
+  | "idiom"
+  | "collocation"
+  | "slang";
+
 export interface WordItem {
   id: number;
   en: string;
@@ -6,6 +14,8 @@ export interface WordItem {
   exampleEn: string;
   exampleRu: string;
   level: number;
+  category?: ExpressionCategory;
+  literalHint?: string;
 }
 
 export interface WordProgress {

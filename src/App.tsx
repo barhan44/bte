@@ -7,11 +7,10 @@ import {
 } from "react";
 import { Languages } from "lucide-react";
 import {
+  COURSES,
   DIALOGUES,
-  LEVELS,
-  STAGES,
+  EXPRESSIONS,
   WORDS,
-  wordsForLevel,
 } from "./data";
 import { GRAMMAR_TOPICS } from "./data/grammar";
 import {
@@ -29,6 +28,7 @@ import {
   setMuted as setAudioMuted,
   stopSpeaking,
 } from "./services/soundService";
+import type { CourseId } from "./types/domain";
 import type { LaunchMode, ScreenId, StatusNotice } from "./types/ui";
 import { AppHeader } from "./components/AppHeader";
 import { Modal } from "./components/Modal";
@@ -42,13 +42,14 @@ import { GrammarGuide } from "./screens/GrammarGuide";
 
 const ABOUT_FACTS: Array<{ label: string; value: string }> = [
   {
-    label: "Словарь",
+    label: "Базовые слова",
     value: `${WORDS.length.toLocaleString("ru-RU")} слов`,
   },
   {
-    label: "Уровни",
-    value: `${LEVELS.length} · ${STAGES.length} этапов`,
+    label: "Выражения",
+    value: `${EXPRESSIONS.length.toLocaleString("ru-RU")} выражений`,
   },
+  { label: "Уровни", value: "200 · 20 этапов" },
   {
     label: "Грамматика",
     value: `${GRAMMAR_TOPICS.length} тем`,
@@ -62,21 +63,38 @@ const ABOUT_FACTS: Array<{ label: string; value: string }> = [
 
 export default function App() {
   const [screen, setScreen] = useState<ScreenId>("dashboard");
-  const [selectedLevel, setSelectedLevel] = useState(1);
-  const [progress, setProgress] = useState<ProgressMap>(() => loadProgress());
+  const [activeCourse, setActiveCourse] = useState<CourseId>("words");
+  const [selectedLevels, setSelectedLevels] = useState<
+    Record<CourseId, number>
+  >({ words: 1, expressions: 1 });
+  const [wordProgress, setWordProgress] = useState<ProgressMap>(() =>
+    loadProgress("words"),
+  );
+  const [expressionProgress, setExpressionProgress] = useState<ProgressMap>(
+    () => loadProgress("expressions"),
+  );
   const [notice, setNotice] = useState<StatusNotice | null>(null);
   const [showAbout, setShowAbout] = useState(false);
   const [muted, setMutedState] = useState<boolean>(() => isMuted());
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const progressMountedRef = useRef(false);
+  const wordProgressMountedRef = useRef(false);
+  const expressionProgressMountedRef = useRef(false);
 
   useEffect(() => {
-    if (!progressMountedRef.current) {
-      progressMountedRef.current = true;
+    if (!wordProgressMountedRef.current) {
+      wordProgressMountedRef.current = true;
       return;
     }
-    saveProgress(progress);
-  }, [progress]);
+    saveProgress("words", wordProgress);
+  }, [wordProgress]);
+
+  useEffect(() => {
+    if (!expressionProgressMountedRef.current) {
+      expressionProgressMountedRef.current = true;
+      return;
+    }
+    saveProgress("expressions", expressionProgress);
+  }, [expressionProgress]);
 
   useEffect(() => {
     if (!notice) return;
@@ -93,19 +111,48 @@ export default function App() {
 
   const handleLaunch = useCallback(
     (mode: LaunchMode, level: number) => {
-      setSelectedLevel(level);
+      setSelectedLevels((current) => ({
+        ...current,
+        [activeCourse]: level,
+      }));
       navigate(mode);
     },
-    [navigate],
+    [activeCourse, navigate],
   );
+
+  const handleSelectLevel = useCallback(
+    (level: number) => {
+      setSelectedLevels((current) => ({
+        ...current,
+        [activeCourse]: level,
+      }));
+    },
+    [activeCourse],
+  );
+
+  const handleCourseChange = useCallback((course: CourseId) => {
+    stopSpeaking();
+    setActiveCourse(course);
+  }, []);
 
   const handleGoHome = useCallback(() => {
     navigate("dashboard");
   }, [navigate]);
 
-  const handleAnswer = useCallback((wordId: number, correct: boolean) => {
-    setProgress((current) => recordAnswer(current, wordId, correct));
-  }, []);
+  const handleAnswer = useCallback(
+    (wordId: number, correct: boolean) => {
+      if (activeCourse === "words") {
+        setWordProgress((current) =>
+          recordAnswer(current, wordId, correct),
+        );
+      } else {
+        setExpressionProgress((current) =>
+          recordAnswer(current, wordId, correct),
+        );
+      }
+    },
+    [activeCourse],
+  );
 
   const handleToggleMute = () => {
     const next = !muted;
@@ -116,10 +163,13 @@ export default function App() {
 
   const handleExport = () => {
     playClick();
-    downloadProgress(progress);
+    downloadProgress({
+      words: wordProgress,
+      expressions: expressionProgress,
+    });
     setNotice({
       kind: "success",
-      text: "Файл сохранения скачан. Его можно использовать как резервную копию.",
+      text: "Файл сохранения скачан: прогресс обоих курсов сохранён в одной резервной копии.",
     });
   };
 
@@ -133,11 +183,16 @@ export default function App() {
     if (!file) return;
     try {
       const imported = await importProgressFile(file);
-      setProgress(imported);
-      const mastered = masteredCount(WORDS, imported);
+      setWordProgress(imported.words);
+      setExpressionProgress(imported.expressions);
+      const masteredWords = masteredCount(WORDS, imported.words);
+      const masteredExpressions = masteredCount(
+        EXPRESSIONS,
+        imported.expressions,
+      );
       setNotice({
         kind: "success",
-        text: `Сохранение загружено: ${mastered} слов освоено, ${Object.keys(imported).length} записей восстановлено.`,
+        text: `Сохранение загружено: ${masteredWords} слов и ${masteredExpressions} выражений освоено.`,
       });
       navigate("dashboard");
     } catch (error) {
@@ -154,8 +209,13 @@ export default function App() {
     }
   };
 
-  const levelWords = wordsForLevel(selectedLevel);
-  const allMastered = masteredCount(WORDS, progress);
+  const course = COURSES[activeCourse];
+  const selectedLevel = selectedLevels[activeCourse];
+  const progress =
+    activeCourse === "words" ? wordProgress : expressionProgress;
+  const levelItems = course.itemsForLevel(selectedLevel);
+  const levelTitle = course.levelInfo(selectedLevel).title;
+  const allMastered = masteredCount(course.items, progress);
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -169,7 +229,7 @@ export default function App() {
       <AppHeader
         screen={screen}
         allMastered={allMastered}
-        totalWords={WORDS.length}
+        totalItems={course.items.length}
         muted={muted}
         onNavigate={navigate}
         onToggleMute={handleToggleMute}
@@ -184,18 +244,22 @@ export default function App() {
       <main id="main-content" className="pb-16">
         {screen === "dashboard" ? (
           <Dashboard
+            key={`dashboard-${activeCourse}`}
+            activeCourse={activeCourse}
             selectedLevel={selectedLevel}
             progress={progress}
-            onSelectLevel={setSelectedLevel}
+            onCourseChange={handleCourseChange}
+            onSelectLevel={handleSelectLevel}
             onLaunch={handleLaunch}
           />
         ) : null}
 
         {screen === "flashcards" ? (
           <Flashcards
-            key={`flashcards-${selectedLevel}`}
+            key={`flashcards-${activeCourse}-${selectedLevel}`}
             level={selectedLevel}
-            words={levelWords}
+            levelTitle={levelTitle}
+            words={levelItems}
             progress={progress}
             onStartGallery={() => navigate("gallery")}
             onGoHome={handleGoHome}
@@ -204,9 +268,11 @@ export default function App() {
 
         {screen === "gallery" ? (
           <ShootingGallery
-            key={`gallery-${selectedLevel}`}
+            key={`gallery-${activeCourse}-${selectedLevel}`}
+            courseId={activeCourse}
             level={selectedLevel}
-            words={levelWords}
+            levelTitle={levelTitle}
+            words={levelItems}
             progress={progress}
             onAnswer={handleAnswer}
             onGoHome={handleGoHome}
@@ -215,10 +281,11 @@ export default function App() {
 
         {screen === "builder" ? (
           <SentenceBuilder
-            key={`builder-${selectedLevel}`}
+            key={`builder-${activeCourse}-${selectedLevel}`}
             level={selectedLevel}
-            words={levelWords}
-            allWords={WORDS}
+            levelTitle={levelTitle}
+            words={levelItems}
+            allWords={course.items}
             onGoHome={handleGoHome}
           />
         ) : null}
@@ -266,9 +333,10 @@ export default function App() {
                 Bridge to English
               </h3>
               <p className="mt-1 text-sm leading-relaxed text-slate-500">
-                2 000 самых нужных английских слов, 100 уровней и 10 этапов:
-                карточки, тир на скорость, конструктор фраз, ролевые диалоги
-                и справочник по грамматике в одном интерфейсе.
+                Два курса по 2 000 единиц: базовые слова и живые идиомы,
+                фразовые глаголы, устойчивые сочетания и сленг. Карточки, тир
+                на скорость, конструктор фраз, ролевые диалоги и грамматика
+                в одном интерфейсе.
               </p>
             </div>
           </div>
@@ -290,9 +358,10 @@ export default function App() {
           </dl>
 
           <p className="mt-5 rounded-xl bg-indigo-50/60 p-4 text-sm leading-relaxed text-slate-600">
-            Совет: выберите этап, затем уровень. Начните с карточек,
-            проверьте память в тире и закрепите результат в диалогах. Поиск
-            находит слово сразу на русском или английском.
+            Совет: сначала выберите курс на главном экране, затем этап и
+            уровень. Начните с карточек, проверьте память в тире и закрепите
+            результат в диалогах. Поиск находит слово или выражение сразу на
+            русском или английском.
           </p>
         </Modal>
       ) : null}

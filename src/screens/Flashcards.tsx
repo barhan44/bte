@@ -5,21 +5,23 @@ import {
   BadgeCheck,
   BookOpen,
   Keyboard,
+  Lightbulb,
   Target,
 } from "lucide-react";
 import type { WordItem } from "../types/domain";
-import { levelInfo } from "../data";
 import {
   masteredCount,
   type ProgressMap,
 } from "../services/storageService";
 import { playClick, speakText } from "../services/soundService";
 import { AudioButton } from "../components/AudioButton";
+import { ExpressionCategoryBadge } from "../components/ExpressionCategoryBadge";
 import { PageHeader } from "../components/PageHeader";
 import { ProgressBar } from "../components/ProgressBar";
 
 interface FlashcardsProps {
   level: number;
+  levelTitle: string;
   words: WordItem[];
   progress: ProgressMap;
   onStartGallery: () => void;
@@ -28,6 +30,7 @@ interface FlashcardsProps {
 
 export function Flashcards({
   level,
+  levelTitle,
   words,
   progress,
   onStartGallery,
@@ -35,15 +38,21 @@ export function Flashcards({
 }: FlashcardsProps) {
   const [index, setIndex] = useState(0);
   const word = words[index];
-  const info = levelInfo(level);
   const mastered = masteredCount(words, progress);
   const currentProgress = word ? progress[word.id] : undefined;
   const mastery = currentProgress?.mastery ?? 0;
+  const isExpression = Boolean(word?.category);
   const positionPercent = words.length
     ? ((index + 1) / words.length) * 100
     : 0;
   const masteryLabel =
-    mastery >= 80 ? "Освоено" : mastery > 0 ? "В процессе" : "Новое слово";
+    mastery >= 80
+      ? "Освоено"
+      : mastery > 0
+        ? "В процессе"
+        : isExpression
+          ? "Новое выражение"
+          : "Новое слово";
 
   const goTo = useCallback(
     (nextIndex: number) => {
@@ -105,7 +114,7 @@ export function Flashcards({
           icon={BookOpen}
           kicker="Подготовка"
           title="Карточки"
-          description="В этом уровне пока нет слов."
+          description="В этом уровне пока нет материала."
           onBack={onGoHome}
         />
         <div className="rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm">
@@ -129,9 +138,13 @@ export function Flashcards({
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
       <PageHeader
         icon={BookOpen}
-        kicker={`Уровень ${level} · ${info.title}`}
+        kicker={`Уровень ${level} · ${levelTitle}`}
         title="Карточки"
-        description="Рассмотрите слово, послушайте британское произношение и запомните пример."
+        description={
+          isExpression
+            ? "Рассмотрите выражение, послушайте британское произношение и запомните живой пример."
+            : "Рассмотрите слово, послушайте британское произношение и запомните пример."
+        }
         onBack={onGoHome}
       >
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
@@ -164,10 +177,15 @@ export function Flashcards({
         key={word.id}
         className="animate-card-in rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-10"
       >
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
-            Английское слово
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-400">
+              {isExpression ? "Английское выражение" : "Английское слово"}
+            </span>
+            {word.category ? (
+              <ExpressionCategoryBadge category={word.category} />
+            ) : null}
+          </div>
           <span
             className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium ring-1 ${
               mastery >= 80
@@ -185,13 +203,29 @@ export function Flashcards({
         </div>
 
         <div className="mt-8 text-center sm:mt-10">
-          <h2 className="text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl">
+          <h2
+            className={`break-words font-bold tracking-tight text-slate-900 ${
+              isExpression
+                ? "text-3xl leading-tight sm:text-4xl"
+                : "text-4xl sm:text-5xl"
+            }`}
+          >
             {word.en}
           </h2>
-          <p className="mt-3 font-mono text-base text-slate-500 sm:text-lg">
+          <p className="mt-3 break-words font-mono text-base text-slate-500 sm:text-lg">
             {word.transcription}
           </p>
           <p className="mt-6 text-lg text-slate-600 sm:text-xl">{word.ru}</p>
+
+          {word.literalHint ? (
+            <p className="mx-auto mt-4 flex max-w-md items-start justify-center gap-2 rounded-xl bg-amber-50/70 px-3 py-2 text-sm leading-relaxed text-amber-800">
+              <Lightbulb
+                className="mt-0.5 h-4 w-4 shrink-0"
+                aria-hidden="true"
+              />
+              {word.literalHint}
+            </p>
+          ) : null}
 
           <div className="mt-6 flex justify-center">
             <AudioButton

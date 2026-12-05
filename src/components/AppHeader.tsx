@@ -19,7 +19,7 @@ import type { ScreenId } from "../types/ui";
 interface AppHeaderProps {
   screen: ScreenId;
   allMastered: number;
-  totalWords: number;
+  totalItems: number;
   muted: boolean;
   onNavigate: (screen: ScreenId) => void;
   onToggleMute: () => void;
@@ -49,7 +49,7 @@ const ICON_BUTTON =
 export function AppHeader({
   screen,
   allMastered,
-  totalWords,
+  totalItems,
   muted,
   onNavigate,
   onToggleMute,
@@ -107,12 +107,12 @@ export function AppHeader({
         <div className="ml-auto flex items-center gap-0.5 xl:ml-0">
           <span
             className="mr-1 inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700"
-            title="Освоенные слова"
+            title="Освоено в активном курсе"
           >
             <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
             <span className="hidden sm:inline">Освоено</span>
             <span className="tabular-nums">
-              {allMastered}/{totalWords}
+              {allMastered}/{totalItems}
             </span>
           </span>
 

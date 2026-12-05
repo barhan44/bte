@@ -1,17 +1,26 @@
-import type { WordItem, WordProgress } from "../types/domain";
+import type { CourseId, WordItem, WordProgress } from "../types/domain";
 
-const STORAGE_KEY = "bridge-to-english:progress:v1";
+const STORAGE_KEYS: Record<CourseId, string> = {
+  words: "bridge-to-english:progress:v1",
+  expressions: "bridge-to-english:expressions-progress:v1",
+};
 const SAVE_FORMAT = "bridge-to-english-save";
-const SAVE_VERSION = 1;
+const SAVE_VERSION = 2;
 
 export interface ProgressSaveFile {
   format: typeof SAVE_FORMAT;
   version: typeof SAVE_VERSION;
   exportedAt: string;
   progress: Record<number, WordProgress>;
+  expressionsProgress: Record<number, WordProgress>;
 }
 
 export type ProgressMap = Record<number, WordProgress>;
+
+export interface ProgressBundle {
+  words: ProgressMap;
+  expressions: ProgressMap;
+}
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -58,6 +67,10 @@ function sanitizeProgressMap(value: unknown): ProgressMap {
   return progress;
 }
 
+function sanitizeOptionalMap(value: unknown): ProgressMap {
+  return value === undefined ? {} : sanitizeProgressMap(value);
+}
+
 export function emptyProgress(wordId: number): WordProgress {
   return {
     wordId,
@@ -68,10 +81,14 @@ export function emptyProgress(wordId: number): WordProgress {
   };
 }
 
-export function loadProgress(): ProgressMap {
+export function emptyBundle(): ProgressBundle {
+  return { words: {}, expressions: {} };
+}
+
+export function loadProgress(course: CourseId = "words"): ProgressMap {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw = window.localStorage.getItem(STORAGE_KEYS[course]);
     if (!raw) return {};
     const parsed: unknown = JSON.parse(raw);
     if (!isObject(parsed)) return {};
@@ -81,10 +98,16 @@ export function loadProgress(): ProgressMap {
   }
 }
 
-export function saveProgress(progress: ProgressMap): void {
+export function saveProgress(
+  course: CourseId,
+  progress: ProgressMap,
+): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    window.localStorage.setItem(
+      STORAGE_KEYS[course],
+      JSON.stringify(progress),
+    );
   } catch {
     // Storage can be unavailable in private browsing mode. The game remains playable.
   }
@@ -144,21 +167,22 @@ export function masteredCount(
   return words.filter((word) => (progress[word.id]?.mastery ?? 0) >= 80).length;
 }
 
-export function createSaveFile(progress: ProgressMap): ProgressSaveFile {
+export function createSaveFile(bundle: ProgressBundle): ProgressSaveFile {
   return {
     format: SAVE_FORMAT,
     version: SAVE_VERSION,
     exportedAt: new Date().toISOString(),
-    progress,
+    progress: bundle.words,
+    expressionsProgress: bundle.expressions,
   };
 }
 
-export function exportProgressJSON(progress: ProgressMap): string {
-  return JSON.stringify(createSaveFile(progress), null, 2);
+export function exportProgressJSON(bundle: ProgressBundle): string {
+  return JSON.stringify(createSaveFile(bundle), null, 2);
 }
 
-export function downloadProgress(progress: ProgressMap): void {
-  const blob = new Blob([exportProgressJSON(progress)], {
+export function downloadProgress(bundle: ProgressBundle): void {
+  const blob = new Blob([exportProgressJSON(bundle)], {
     type: "application/json",
   });
   const url = URL.createObjectURL(blob);
@@ -172,7 +196,7 @@ export function downloadProgress(progress: ProgressMap): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function parseSaveFile(raw: string): ProgressMap {
+export function parseSaveFile(raw: string): ProgressBundle {
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
@@ -184,7 +208,7 @@ export function parseSaveFile(raw: string): ProgressMap {
     throw new Error("Неверный формат файла сохранения.");
   }
 
-  // Accept both the full backup envelope and a plain progress map.
+  // Accept both the full backup envelope and a plain word progress map.
   if ("format" in parsed) {
     if (parsed.format !== SAVE_FORMAT) {
       throw new Error("Это не файл сохранения Bridge to English.");
@@ -192,14 +216,17 @@ export function parseSaveFile(raw: string): ProgressMap {
     if (typeof parsed.version !== "number" || parsed.version > SAVE_VERSION) {
       throw new Error("Версия сохранения не поддерживается.");
     }
-    return sanitizeProgressMap(parsed.progress);
+    return {
+      words: sanitizeProgressMap(parsed.progress),
+      expressions: sanitizeOptionalMap(parsed.expressionsProgress),
+    };
   }
 
-  return sanitizeProgressMap(parsed);
+  return { words: sanitizeProgressMap(parsed), expressions: {} };
 }
 
 export async function importProgressFile(
   file: File,
-): Promise<ProgressMap> {
+): Promise<ProgressBundle> {
   return parseSaveFile(await file.text());
 }

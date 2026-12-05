@@ -20,8 +20,13 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import type { WordItem } from "../types/domain";
-import { levelInfo } from "../data";
+import type { CourseId, WordItem } from "../types/domain";
+import {
+  buildGalleryPrompt,
+  countAnswerLetters,
+  normalizeAnswer,
+  type GalleryPrompt,
+} from "../services/expressionGame";
 import {
   selectWordsForStudy,
   type ProgressMap,
@@ -34,12 +39,15 @@ import {
   playWin,
   speakText,
 } from "../services/soundService";
+import { ExpressionCategoryBadge } from "../components/ExpressionCategoryBadge";
 import { Modal } from "../components/Modal";
 import { PageHeader } from "../components/PageHeader";
 import { ProgressBar } from "../components/ProgressBar";
 
 interface ShootingGalleryProps {
+  courseId: CourseId;
   level: number;
+  levelTitle: string;
   words: WordItem[];
   progress: ProgressMap;
   onAnswer: (wordId: number, correct: boolean) => void;
@@ -48,6 +56,7 @@ interface ShootingGalleryProps {
 
 interface GalleryQuestion {
   word: WordItem;
+  prompt: GalleryPrompt;
 }
 
 interface RoundStats {
@@ -134,7 +143,7 @@ type GamePhase = "playing" | "resolving" | "finished";
 
 const ROUND_SIZE = 10;
 const RAIL_COUNT = 3;
-const TARGET_HEIGHT = 78;
+const TARGET_HEIGHT = 108;
 const BASE_POINTS = 100;
 const TARGET_MIN_MS = 10000;
 const TARGET_MAX_MS = 12000;
@@ -156,33 +165,6 @@ const INITIAL_STATS: RoundStats = {
   combo: 0,
   bestCombo: 0,
 };
-
-function normalizeAnswer(value: string): string {
-  return value
-    .normalize("NFC")
-    .toLocaleLowerCase("en-GB")
-    .replace(/[’‘]/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function primaryAnswer(word: WordItem): string {
-  return word.en.split(/[\/,;|]/)[0]?.trim() || word.en.trim();
-}
-
-function acceptedAnswers(word: WordItem): string[] {
-  const answers = word.en
-    .split(/[\/,;|]/)
-    .map(normalizeAnswer)
-    .filter(Boolean);
-  return answers.length > 0
-    ? Array.from(new Set(answers))
-    : [normalizeAnswer(word.en)];
-}
-
-function countLetters(value: string): number {
-  return (value.match(/[A-Za-z]/g) ?? []).length;
-}
 
 function maskHint(value: string, revealed: number): string {
   let index = 0;
@@ -227,18 +209,30 @@ function buildQuestions(
     levelWords,
     progress,
     Math.min(ROUND_SIZE, levelWords.length),
-  ).map((word) => ({ word }));
+  ).map((word) => ({
+    word,
+    prompt: buildGalleryPrompt(word),
+  }));
+}
+
+function answerDetail(prompt: GalleryPrompt): string {
+  return prompt.masked
+    ? `${prompt.expected} · ${prompt.fullExpression}`
+    : prompt.expected;
 }
 
 function laneCenterY(height: number, lane: number): number {
-  const top = Math.max(48, Math.round(height * 0.16));
+  const top = Math.max(
+    TARGET_HEIGHT / 2 + 10,
+    Math.round(height * 0.16),
+  );
   const bottom = height - 108;
   const spacing = (bottom - top) / (RAIL_COUNT - 1);
   return top + spacing * Math.min(lane, RAIL_COUNT - 1);
 }
 
 function targetWidthFor(width: number): number {
-  return Math.min(320, Math.max(200, Math.round(width * 0.4)));
+  return Math.min(340, Math.max(240, Math.round(width * 0.42)));
 }
 
 function getTargetGeometry(
@@ -473,7 +467,8 @@ function drawLockReticle(
 function drawTarget(
   context: CanvasRenderingContext2D,
   layout: TargetGeometry,
-  word: WordItem,
+  text: string,
+  subtext: string | undefined,
   progress: number,
   now: number,
   locked: boolean,
@@ -512,15 +507,24 @@ function drawTarget(
 
   const lines = wrapCanvasText(
     context,
-    word.ru,
+    text,
     width - 32,
     2,
   );
-  const textBlockHeight = lines.length * lineHeight;
+  const subFontSize = 11;
+  const subLineHeight = 13;
+  const subLines = subtext
+    ? wrapCanvasText(context, subtext, width - 32, 2)
+    : [];
+  const gap = subLines.length > 0 ? 4 : 0;
+  const subBlockHeight = subLines.length * subLineHeight;
+  const textBlockHeight =
+    lines.length * lineHeight + gap + subBlockHeight;
   const availableTop = y + 10;
   const availableHeight = height - 34;
   const textTop =
     availableTop + Math.max(0, (availableHeight - textBlockHeight) / 2);
+
   lines.forEach((line, index) => {
     context.fillText(
       line,
@@ -528,6 +532,19 @@ function drawTarget(
       textTop + lineHeight / 2 + index * lineHeight,
     );
   });
+
+  if (subLines.length > 0) {
+    context.font = `500 ${subFontSize}px ${UI_FONT}`;
+    context.fillStyle = "#64748b";
+    const subTop = textTop + lines.length * lineHeight + gap;
+    subLines.forEach((line, index) => {
+      context.fillText(
+        line,
+        centerX,
+        subTop + subLineHeight / 2 + index * subLineHeight,
+      );
+    });
+  }
 
   const barX = x + 20;
   const barWidth = width - 40;
@@ -650,23 +667,28 @@ function drawTurret(
 }
 
 export function ShootingGallery({
+  courseId,
   level,
+  levelTitle,
   words,
   progress,
   onAnswer,
   onGoHome,
 }: ShootingGalleryProps) {
   const [roundNumber, setRoundNumber] = useState(1);
-  const info = levelInfo(level);
   const roundSize = Math.min(ROUND_SIZE, words.length);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
       <PageHeader
         icon={Target}
-        kicker={`Аркада · уровень ${level} · ${info.title}`}
+        kicker={`Аркада · уровень ${level} · ${levelTitle}`}
         title="Тир"
-        description="Мишень с русским словом едет по рельсу. Введите английский перевод в консоль и нажмите Enter."
+        description={
+          courseId === "expressions"
+            ? "На мишени — значение выражения или фраза с пропуском. Введите ответ в консоль и нажмите Enter."
+            : "Мишень с русским словом едет по рельсу. Введите английский перевод в консоль и нажмите Enter."
+        }
         onBack={onGoHome}
       >
         <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200/80 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700">
@@ -744,10 +766,9 @@ function GalleryRound({
   const lastFrameRef = useRef(0);
 
   const currentQuestion = questions[questionIndex] ?? questions[0];
-  const primary = currentQuestion
-    ? primaryAnswer(currentQuestion.word)
-    : "";
-  const letterTotal = countLetters(primary);
+  const currentPrompt = currentQuestion?.prompt;
+  const primary = currentPrompt?.expected ?? "";
+  const letterTotal = countAnswerLetters(primary);
   const accuracy =
     stats.shots > 0 ? Math.round((stats.hits / stats.shots) * 100) : 0;
 
@@ -967,7 +988,7 @@ function GalleryRound({
     setFeedback({
       kind: "miss",
       title: "Ушло!",
-      detail: `Время вышло! Правильно: ${primaryAnswer(question.word)}`,
+      detail: `Время вышло! Правильно: ${answerDetail(question.prompt)}`,
     });
     setAnswer("");
     typedRef.current = "";
@@ -1008,8 +1029,8 @@ function GalleryRound({
     if (phaseRef.current !== "playing") return;
     const question = questionsRef.current[questionIndexRef.current];
     if (!question) return;
-    const hintWord = primaryAnswer(question.word);
-    const total = countLetters(hintWord);
+    const hintWord = question.prompt.expected;
+    const total = countAnswerLetters(hintWord);
     if (hintCountRef.current >= total) {
       focusInput();
       return;
@@ -1041,9 +1062,8 @@ function GalleryRound({
       return;
     }
 
-    const accepted = acceptedAnswers(question.word);
+    const accepted = question.prompt.accepted;
     const normalized = normalizeAnswer(raw);
-    const correctAnswer = primaryAnswer(question.word);
     const now = performance.now();
     const progressNow = Math.min(
       1,
@@ -1089,7 +1109,7 @@ function GalleryRound({
       onAnswer(question.word.id, true);
       playShoot();
       playHit();
-      speakText(correctAnswer);
+      speakText(question.prompt.fullExpression);
       addBeam(
         muzzle.x,
         muzzle.y,
@@ -1193,7 +1213,7 @@ function GalleryRound({
     setFeedback({
       kind: "miss",
       title: "Мимо!",
-      detail: `Правильно: ${correctAnswer}`,
+      detail: `Правильно: ${answerDetail(question.prompt)}`,
     });
     setAnswer("");
     typedRef.current = "";
@@ -1281,7 +1301,7 @@ function GalleryRound({
         const typed = typedRef.current.trim();
         const exact =
           typed.length > 0 &&
-          acceptedAnswers(question.word).includes(normalizeAnswer(typed));
+          question.prompt.accepted.includes(normalizeAnswer(typed));
         const muzzle = getTurretMuzzle(
           width,
           height,
@@ -1293,7 +1313,8 @@ function GalleryRound({
           drawTarget(
             context,
             layout,
-            question.word,
+            question.prompt.targetText,
+            question.prompt.targetSubtext,
             progressNow,
             now,
             playing && typed.length > 0,
@@ -1444,7 +1465,7 @@ function GalleryRound({
     return (
       <div className="rounded-2xl border border-slate-200/80 bg-white p-8 text-center shadow-sm">
         <p className="text-sm text-slate-500">
-          В выбранном уровне нет слов для игры.
+          В выбранном уровне нет материала для игры.
         </p>
         <button
           type="button"
@@ -1468,6 +1489,13 @@ function GalleryRound({
   const hintWord = maskHint(primary, hintCount);
   const canHint = !resolving && hintCount < letterTotal;
   const multiplier = Math.max(1, stats.combo);
+  const isExpression = Boolean(currentQuestion.word.category);
+  const isMasked = currentQuestion.prompt.masked;
+  const kicker = isMasked
+    ? "Вставьте пропущенное слово"
+    : isExpression
+      ? "Переведите выражение"
+      : "Переведите слово";
 
   return (
     <div>
@@ -1475,14 +1503,21 @@ function GalleryRound({
         <div className="p-5 sm:p-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-600">
-                Переведите слово
-              </span>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-indigo-600">
+                  {kicker}
+                </span>
+                {currentQuestion.word.category ? (
+                  <ExpressionCategoryBadge
+                    category={currentQuestion.word.category}
+                  />
+                ) : null}
+              </div>
+              <h2 className="mt-1 break-words text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                 {currentQuestion.word.ru}
               </h2>
               <p className="mt-1 text-sm text-slate-500">
-                Введите английский перевод в консоль и нажмите Enter.
+                {currentQuestion.prompt.instruction}
               </p>
             </div>
 
@@ -1564,7 +1599,7 @@ function GalleryRound({
             height={340}
             onClick={() => inputRef.current?.focus()}
             className="block h-[340px] w-full cursor-pointer sm:h-[400px]"
-            aria-label="Тир: по рельсу движется мишень с русским словом. Введите английский перевод в консоль и нажмите Enter."
+            aria-label="Тир: по рельсу движется мишень с русским значением или выражением с пропуском. Введите английский ответ в консоль и нажмите Enter."
           />
         </div>
 
@@ -1621,8 +1656,11 @@ function GalleryRound({
               </div>
             ) : (
               <p className="text-xs leading-relaxed text-slate-500">
-                Введите перевод на английском. Одна опечатка в слове
-                прощается — можно исправить её без потери жизни.
+                {isMasked
+                  ? "Введите пропущенное слово. Одна опечатка прощается — можно исправить её без потери жизни."
+                  : isExpression
+                    ? "Введите выражение на английском. Одна опечатка прощается — можно исправить её без потери жизни."
+                    : "Введите перевод на английском. Одна опечатка в слове прощается — можно исправить её без потери жизни."}
               </p>
             )}
           </div>
@@ -1644,7 +1682,9 @@ function GalleryRound({
             </span>
 
             <label htmlFor="gallery-answer" className="sr-only">
-              Английский перевод
+              {isMasked
+                ? "Пропущенное английское слово"
+                : "Ответ на английском"}
             </label>
             <input
               id="gallery-answer"
@@ -1672,7 +1712,13 @@ function GalleryRound({
               enterKeyHint="go"
               inputMode="text"
               maxLength={80}
-              placeholder="Введите перевод на английском и нажмите Enter..."
+              placeholder={
+                isMasked
+                  ? "Введите пропущенное слово и нажмите Enter..."
+                  : isExpression
+                    ? "Введите выражение на английском и нажмите Enter..."
+                    : "Введите перевод на английском и нажмите Enter..."
+              }
               className={`h-10 min-w-0 flex-1 bg-transparent px-1 text-base font-medium text-slate-900 placeholder:font-normal placeholder:text-slate-400 focus:outline-none ${
                 resolving ? "opacity-60" : ""
               }`}
@@ -1739,7 +1785,11 @@ function GalleryRound({
               <CircleHelp className="h-3 w-3" aria-hidden="true" />
               Tab — подсказка
             </span>
-            <span>Регистр не важен · синонимы через «/» принимаются</span>
+            <span>
+              {isExpression
+                ? "Регистр не важен"
+                : "Регистр не важен · синонимы через «/» принимаются"}
+            </span>
           </div>
         </div>
       </div>

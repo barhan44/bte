@@ -9,6 +9,7 @@ import {
   BookOpen,
   Check,
   ChevronRight,
+  Flame,
   GraduationCap,
   Layers,
   Lightbulb,
@@ -21,26 +22,25 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  STAGES,
-  WORDS,
+  COURSES,
+  COURSE_ORDER,
   WORDS_PER_LEVEL,
-  levelInfo,
-  levelsForStage,
-  stageForLevel,
-  wordsForLevel,
-  wordsForStage,
+  type CourseUnitForms,
   type LevelInfo,
   type StageInfo,
 } from "../data";
 import { masteredCount, type ProgressMap } from "../services/storageService";
 import { playClick } from "../services/soundService";
 import type { LaunchMode } from "../types/ui";
-import type { WordItem } from "../types/domain";
+import type { CourseId, WordItem } from "../types/domain";
 import { ProgressBar } from "../components/ProgressBar";
+import { ExpressionCategoryBadge } from "../components/ExpressionCategoryBadge";
 
 interface DashboardProps {
+  activeCourse: CourseId;
   selectedLevel: number;
   progress: ProgressMap;
+  onCourseChange: (course: CourseId) => void;
   onSelectLevel: (level: number) => void;
   onLaunch: (mode: LaunchMode, level: number) => void;
 }
@@ -80,23 +80,26 @@ const MODES: ModeInfo[] = [
 ];
 
 export function Dashboard({
+  activeCourse,
   selectedLevel,
   progress,
+  onCourseChange,
   onSelectLevel,
   onLaunch,
 }: DashboardProps) {
+  const course = COURSES[activeCourse];
   const [activeStageId, setActiveStageId] = useState(
-    () => stageForLevel(selectedLevel).id,
+    () => course.stageForLevel(selectedLevel).id,
   );
   const [searchQuery, setSearchQuery] = useState("");
   const gridRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setActiveStageId(stageForLevel(selectedLevel).id);
-  }, [selectedLevel]);
+    setActiveStageId(course.stageForLevel(selectedLevel).id);
+  }, [course, selectedLevel]);
 
-  const allMastered = masteredCount(WORDS, progress);
-  const answerStats = WORDS.reduce(
+  const allMastered = masteredCount(course.items, progress);
+  const answerStats = course.items.reduce(
     (totals, word) => {
       const entry = progress[word.id];
       totals.correct += entry?.correctCount ?? 0;
@@ -110,15 +113,15 @@ export function Dashboard({
     totalAnswers > 0
       ? Math.round((answerStats.correct / totalAnswers) * 100)
       : null;
-  const inProgress = WORDS.filter((word) => {
+  const inProgress = course.items.filter((word) => {
     const mastery = progress[word.id]?.mastery ?? 0;
     return mastery > 0 && mastery < 80;
   }).length;
 
   const stageStats = useMemo(
     () =>
-      STAGES.map((stage) => {
-        const stageWords = wordsForStage(stage.id);
+      course.stages.map((stage) => {
+        const stageWords = course.itemsForStage(stage.id);
         const mastered = masteredCount(stageWords, progress);
         return {
           stage,
@@ -130,17 +133,17 @@ export function Dashboard({
               : 0,
         };
       }),
-    [progress],
+    [course, progress],
   );
 
   const activeStage =
     stageStats.find((item) => item.stage.id === activeStageId) ??
     stageStats[0]!;
-  const activeLevels = levelsForStage(activeStageId);
-  const selectedStage = stageForLevel(selectedLevel);
-  const selectedLevelInfo = levelInfo(selectedLevel);
+  const activeLevels = course.levelsForStage(activeStageId);
+  const selectedStage = course.stageForLevel(selectedLevel);
+  const selectedLevelInfo = course.levelInfo(selectedLevel);
   const selectedMastered = masteredCount(
-    wordsForLevel(selectedLevel),
+    course.itemsForLevel(selectedLevel),
     progress,
   );
 
@@ -148,7 +151,7 @@ export function Dashboard({
   const searchMatches = useMemo(() => {
     if (!normalizedQuery) return [];
 
-    return WORDS.flatMap((word) => {
+    return course.items.flatMap((word) => {
       const en = word.en.toLowerCase();
       const ru = word.ru.toLowerCase();
       let score = -1;
@@ -163,7 +166,7 @@ export function Dashboard({
     }).sort(
       (a, b) => a.score - b.score || a.word.id - b.word.id,
     );
-  }, [normalizedQuery]);
+  }, [course, normalizedQuery]);
 
   const visibleMatches = searchMatches.slice(0, 8);
 
@@ -182,7 +185,7 @@ export function Dashboard({
 
   const jumpToWord = (word: WordItem) => {
     playClick();
-    setActiveStageId(stageForLevel(word.level).id);
+    setActiveStageId(course.stageForLevel(word.level).id);
     onSelectLevel(word.level);
     setSearchQuery("");
     window.setTimeout(() => {
@@ -198,6 +201,13 @@ export function Dashboard({
     if (visibleMatches[0]) jumpToWord(visibleMatches[0].word);
   };
 
+  const handleCourseChange = (nextCourse: CourseId) => {
+    if (nextCourse === activeCourse) return;
+    playClick();
+    setSearchQuery("");
+    onCourseChange(nextCourse);
+  };
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12">
       <header>
@@ -209,13 +219,78 @@ export function Dashboard({
           Продолжайте учиться в своём темпе
         </h1>
         <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-500">
-          2 000 самых нужных английских слов, 100 коротких уровней и 10 этапов
-          — от первых фраз до уверенного запаса.
+          {activeCourse === "words"
+            ? "2 000 самых нужных английских слов, 100 коротких уровней и 10 этапов — от первых фраз до уверенного запаса."
+            : "2 000 живых идиом, фразовых глаголов, устойчивых сочетаний и повседневного сленга — 100 уровней и 10 этапов."}
         </p>
       </header>
 
+      <section className="mt-6" aria-label="Выбор учебного курса">
+        <div
+          role="group"
+          aria-label="Учебные курсы"
+          className="grid w-full gap-1 rounded-2xl border border-slate-200/80 bg-white p-1 shadow-sm sm:grid-cols-2"
+        >
+          {COURSE_ORDER.map((courseId) => {
+            const option = COURSES[courseId];
+            const Icon = courseId === "words" ? BookOpen : Flame;
+            const active = courseId === activeCourse;
+            return (
+              <button
+                key={courseId}
+                type="button"
+                onClick={() => handleCourseChange(courseId)}
+                aria-pressed={active}
+                className={`flex min-w-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition active:scale-[0.99] ${
+                  active
+                    ? "bg-indigo-50/80 ring-1 ring-indigo-100"
+                    : "hover:bg-slate-50"
+                }`}
+              >
+                <span
+                  className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${
+                    active
+                      ? "bg-indigo-600 text-white shadow-sm"
+                      : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  <Icon
+                    className="h-[18px] w-[18px]"
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span
+                    className={`block truncate text-sm font-semibold ${
+                      active ? "text-indigo-950" : "text-slate-800"
+                    }`}
+                  >
+                    {option.title}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[11px] text-slate-500">
+                    {courseId === "words"
+                      ? "База для повседневной речи"
+                      : "Живые фразы, идиомы и сленг"}
+                  </span>
+                </span>
+                <span
+                  className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold tabular-nums ${
+                    active
+                      ? "bg-white text-indigo-700"
+                      : "bg-slate-100 text-slate-500"
+                  }`}
+                >
+                  {option.items.length.toLocaleString("ru-RU")}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       <section
-        className="mt-8 grid gap-3 sm:grid-cols-3"
+        className="mt-6 grid gap-3 sm:grid-cols-3"
         aria-label="Сводка прогресса"
       >
         <div className="flex items-center gap-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
@@ -231,7 +306,8 @@ export function Dashboard({
             <p className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900">
               <span className="tabular-nums">{allMastered}</span>
               <span className="ml-1 text-sm font-normal text-slate-400">
-                из {WORDS.length} слов
+                из {course.items.length}{" "}
+                {pluralizeUnits(course.units, course.items.length)}
               </span>
             </p>
           </div>
@@ -250,7 +326,7 @@ export function Dashboard({
             <p className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900">
               <span className="tabular-nums">{inProgress}</span>
               <span className="ml-1 text-sm font-normal text-slate-400">
-                {pluralizeWords(inProgress)}
+                {pluralizeUnits(course.units, inProgress)}
               </span>
             </p>
           </div>
@@ -282,7 +358,7 @@ export function Dashboard({
         </div>
       </section>
 
-      <section className="mt-6" aria-label="Поиск по словарю">
+      <section className="mt-6" aria-label="Поиск по курсу">
         <form
           onSubmit={handleSearchSubmit}
           className="flex items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-sm transition focus-within:border-indigo-300 focus-within:ring-4 focus-within:ring-indigo-500/10"
@@ -291,14 +367,20 @@ export function Dashboard({
             <Search className="h-4 w-4" aria-hidden="true" />
           </span>
           <label htmlFor="word-search" className="sr-only">
-            Поиск слова на английском или русском
+            {activeCourse === "words"
+              ? "Поиск слова на английском или русском"
+              : "Поиск выражения на английском или русском"}
           </label>
           <input
             id="word-search"
             type="text"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Найти слово на английском или русском…"
+            placeholder={
+              activeCourse === "words"
+                ? "Найти слово на английском или русском…"
+                : "Найти выражение на английском или русском…"
+            }
             autoComplete="off"
             spellCheck={false}
             className="h-10 min-w-0 flex-1 bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
@@ -340,7 +422,7 @@ export function Dashboard({
             {visibleMatches.length > 0 ? (
               <div className="max-h-80 overflow-y-auto p-1">
                 {visibleMatches.map(({ word }) => {
-                  const wordStage = stageForLevel(word.level);
+                  const wordStage = course.stageForLevel(word.level);
                   return (
                     <button
                       type="button"
@@ -363,6 +445,12 @@ export function Dashboard({
                         <span className="block truncate text-xs text-slate-500">
                           {word.ru}
                         </span>
+                        {word.category ? (
+                          <ExpressionCategoryBadge
+                            category={word.category}
+                            className="mt-1"
+                          />
+                        ) : null}
                       </span>
                       <span className="hidden shrink-0 text-right text-[11px] text-slate-400 sm:block">
                         <span className="block">Этап {wordStage.id}</span>
@@ -395,11 +483,12 @@ export function Dashboard({
               Этапы обучения
             </h2>
             <p className="mt-1 text-sm text-slate-500">
-              10 этапов по 200 слов. Выберите этап, затем уровень.
+              10 этапов по 200 {course.units.many}. Выберите этап, затем
+              уровень.
             </p>
           </div>
           <p className="text-xs text-slate-400">
-            Освоено {allMastered} из {WORDS.length}
+            Освоено {allMastered} из {course.items.length}
           </p>
         </div>
 
@@ -439,7 +528,7 @@ export function Dashboard({
                   {stage.title}
                 </span>
                 <span className="mt-0.5 block text-[11px] text-slate-400">
-                  Слова {stage.wordStart}–{stage.wordEnd}
+                  {course.rangeLabel} {stage.itemStart}–{stage.itemEnd}
                 </span>
                 <ProgressBar
                   value={percent}
@@ -463,8 +552,8 @@ export function Dashboard({
                 {activeStage.stage.title}
               </h3>
               <p className="mt-1 text-sm text-slate-500">
-                {activeStage.stage.description} · Слова{" "}
-                {activeStage.stage.wordStart}–{activeStage.stage.wordEnd}
+                {activeStage.stage.description} · {course.rangeLabel}{" "}
+                {activeStage.stage.itemStart}–{activeStage.stage.itemEnd}
               </p>
             </div>
             <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
@@ -476,7 +565,7 @@ export function Dashboard({
           <div className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
             {activeLevels.map((level) => {
               const mastered = masteredCount(
-                wordsForLevel(level.id),
+                course.itemsForLevel(level.id),
                 progress,
               );
               return (
@@ -485,6 +574,8 @@ export function Dashboard({
                   level={level}
                   mastered={mastered}
                   active={level.id === selectedLevel}
+                  rangeLabel={course.rangeLabel}
+                  rangeLabelLower={course.rangeLabel.toLowerCase()}
                   onSelect={() => handleLevelSelect(level)}
                 />
               );
@@ -539,9 +630,10 @@ export function Dashboard({
             Учитесь маленькими шагами
           </p>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">
-            Один уровень — всего 20 слов. Используйте этапы, чтобы видеть
-            прогресс, и поиск, чтобы мгновенно находить слово в базе из 2 000
-            слов.
+            Один уровень — всего 20 {course.units.many}. Используйте этапы,
+            чтобы видеть прогресс, и поиск, чтобы мгновенно находить
+            {activeCourse === "words" ? " слово" : " выражение"} в базе из
+            2 000 {course.units.many}.
           </p>
         </div>
       </section>
@@ -553,16 +645,25 @@ interface LevelCardProps {
   level: LevelInfo;
   mastered: number;
   active: boolean;
+  rangeLabel: string;
+  rangeLabelLower: string;
   onSelect: () => void;
 }
 
-function LevelCard({ level, mastered, active, onSelect }: LevelCardProps) {
+function LevelCard({
+  level,
+  mastered,
+  active,
+  rangeLabel,
+  rangeLabelLower,
+  onSelect,
+}: LevelCardProps) {
   return (
     <button
       type="button"
       onClick={onSelect}
       aria-pressed={active}
-      aria-label={`Уровень ${level.id}, слова ${level.wordStart}–${level.wordEnd}, освоено ${mastered} из ${WORDS_PER_LEVEL}`}
+      aria-label={`Уровень ${level.id}, ${rangeLabelLower} ${level.itemStart}–${level.itemEnd}, освоено ${mastered} из ${WORDS_PER_LEVEL}`}
       className={`flex flex-col rounded-2xl border p-3.5 text-left shadow-sm transition active:scale-[0.98] ${
         active
           ? "border-indigo-200 bg-indigo-50/60 ring-4 ring-indigo-500/5"
@@ -588,7 +689,7 @@ function LevelCard({ level, mastered, active, onSelect }: LevelCardProps) {
         </span>
       </span>
       <span className="mt-2 block text-sm font-semibold text-slate-900">
-        Слова {level.wordStart}–{level.wordEnd}
+        {rangeLabel} {level.itemStart}–{level.itemEnd}
       </span>
       <span className="mt-2 flex items-center justify-between text-[11px] text-slate-400">
         <span>
@@ -609,14 +710,17 @@ function LevelCard({ level, mastered, active, onSelect }: LevelCardProps) {
   );
 }
 
-function pluralizeWords(count: number): string {
+function pluralizeUnits(
+  units: CourseUnitForms,
+  count: number,
+): string {
   const mod10 = count % 10;
   const mod100 = count % 100;
-  if (mod10 === 1 && mod100 !== 11) return "слово";
+  if (mod10 === 1 && mod100 !== 11) return units.one;
   if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) {
-    return "слова";
+    return units.few;
   }
-  return "слов";
+  return units.many;
 }
 
 function pluralizeAnswers(count: number): string {

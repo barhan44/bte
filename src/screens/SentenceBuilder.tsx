@@ -11,13 +11,13 @@ import {
   X,
 } from "lucide-react";
 import type { WordItem } from "../types/domain";
-import { levelInfo } from "../data";
 import { playClick, playMiss, speakText } from "../services/soundService";
 import { AudioButton } from "../components/AudioButton";
 import { PageHeader } from "../components/PageHeader";
 
 interface SentenceBuilderProps {
   level: number;
+  levelTitle: string;
   words: WordItem[];
   allWords: WordItem[];
   onGoHome: () => void;
@@ -86,6 +86,7 @@ function createPuzzle(
   const distractorCandidates = shuffle(
     allWords.filter(
       (candidate) =>
+        candidate.en.length <= 30 &&
         normalizeSentence(candidate.en) !== normalizeSentence(word.en) &&
         !expectedWords.has(normalizeSentence(candidate.en)),
     ),
@@ -113,6 +114,7 @@ function createPuzzle(
 
 export function SentenceBuilder({
   level,
+  levelTitle,
   words,
   allWords,
   onGoHome,
@@ -124,7 +126,7 @@ export function SentenceBuilder({
   const [result, setResult] = useState<CheckResult>("idle");
   const [attempts, setAttempts] = useState(0);
   const [solvedCount, setSolvedCount] = useState(0);
-  const info = levelInfo(level);
+  const isExpressionCourse = words.some((word) => Boolean(word.category));
 
   const chosenTiles = useMemo(() => {
     if (!puzzle) return [];
@@ -220,9 +222,13 @@ export function SentenceBuilder({
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 sm:py-12">
       <PageHeader
         icon={PenLine}
-        kicker={`Практика · уровень ${level} · ${info.title}`}
+        kicker={`Практика · уровень ${level} · ${levelTitle}`}
         title="Конструктор фраз"
-        description="Соберите английское предложение из карточек. Два слова здесь лишние."
+        description={
+          isExpressionCourse
+            ? "Соберите английское предложение из карточек. Два фрагмента здесь лишние."
+            : "Соберите английское предложение из карточек. Два слова здесь лишние."
+        }
         onBack={onGoHome}
       >
         <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
@@ -238,7 +244,7 @@ export function SentenceBuilder({
             Переведите на английский
           </span>
           <span className="rounded-full border border-amber-200/80 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
-            2 лишних слова
+            {isExpressionCourse ? "2 лишних фрагмента" : "2 лишних слова"}
           </span>
         </div>
 
@@ -250,11 +256,13 @@ export function SentenceBuilder({
           ставить.
         </p>
 
-        <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 py-1 pl-3 pr-1 text-sm">
+        <div className="mt-4 flex max-w-full flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 py-1 pl-3 pr-1 text-sm">
           <span className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-            Слово
+            {isExpressionCourse ? "Выражение" : "Слово"}
           </span>
-          <span className="font-medium text-slate-700">{puzzle.word.en}</span>
+          <span className="min-w-0 break-words font-medium text-slate-700">
+            {puzzle.word.en}
+          </span>
           <span className="font-mono text-xs text-slate-400">
             {puzzle.word.transcription}
           </span>
@@ -262,7 +270,7 @@ export function SentenceBuilder({
             text={puzzle.word.en}
             variant="ghost"
             size="sm"
-            label={`Прослушать слово ${puzzle.word.en}`}
+            label={`Прослушать: ${puzzle.word.en}`}
           />
         </div>
 
@@ -301,7 +309,7 @@ export function SentenceBuilder({
                   onClick={() => removeTile(tile)}
                   disabled={result === "correct"}
                   aria-label={`Убрать слово ${tile.text} из позиции ${index + 1}`}
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-60"
+                  className="group inline-flex max-w-full items-center gap-1.5 break-words rounded-full border border-indigo-200 bg-white px-3.5 py-2 text-left text-sm font-medium text-slate-800 shadow-sm transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 active:scale-95 disabled:opacity-60"
                 >
                   {tile.text}
                   {result !== "correct" ? (
@@ -336,7 +344,7 @@ export function SentenceBuilder({
                   key={tile.key}
                   onClick={() => addTile(tile)}
                   disabled={result === "correct"}
-                  className="rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 disabled:opacity-50"
+                  className="max-w-full break-words rounded-full border border-slate-200 bg-white px-4 py-2 text-left text-sm font-medium text-slate-700 shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 active:scale-95 disabled:opacity-50"
                 >
                   {tile.text}
                 </button>
